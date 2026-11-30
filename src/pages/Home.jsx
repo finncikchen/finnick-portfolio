@@ -69,7 +69,6 @@ const PROJECTS = [
 
 const FILTERS = [
   { key: 'all',      label: 'All' },
-  { key: 'products', label: 'Products' },
 ]
 
 export default function Home() {
