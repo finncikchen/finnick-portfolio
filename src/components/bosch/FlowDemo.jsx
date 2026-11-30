@@ -44,14 +44,55 @@ const SHOTS = [
   { state: { screen: 'reminder', rules: { r1: true, r2: true, r3: true } }, crop: [0, 0, 1440, 900] },
 ]
 
+// Each shot rests on its key moment; while it is on screen it plays its own flow with a cursor, holds the result, and loops.
 export function FlowShot({ i }) {
-  const { state, crop: [x, y, w, h] } = SHOTS[i], who = FLOWS[i].who
-  const ref = useRef(null)
+  const { state: poster, crop: [x, y, w, h] } = SHOTS[i], flow = FLOWS[i], who = flow.who
+  const ref = useRef(null), canvas = useRef(null)
   const [k, setK] = useState(0)
+  const [inView, setInView] = useState(false)
+  const [state, setState] = useState(poster)
+  const [cur, setCur] = useState(null)
+  const [press, setPress] = useState(0)
   useEffect(() => {
     const ro = new ResizeObserver(([e]) => setK(e.contentRect.width / w)); ro.observe(ref.current)
-    return () => ro.disconnect()
+    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { threshold: 0.45 }); io.observe(ref.current)
+    return () => { ro.disconnect(); io.disconnect() }
   }, [w])
+  useEffect(() => {
+    if (!inView || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    let alive = true
+    const sleep = ms => new Promise(r => setTimeout(r, ms))
+    const where = hot => {
+      const el = canvas.current?.querySelector(`[data-hot="${hot}"]`)
+      if (!el) return null
+      const a = el.getBoundingClientRect(), b = canvas.current.getBoundingClientRect(), s = b.width / CW
+      return [(a.left - b.left + a.width / 2) / s, (a.top - b.top + a.height / 2) / s]
+    }
+    ;(async () => {
+      while (alive) {
+        setState({ ...flow.start }); setCur([CW * 0.62, CH * 0.7])
+        await sleep(900)
+        for (const a of flow.steps) {
+          if (!alive) return
+          if (a.click) {
+            const p = where(a.click); if (p) { setCur(p); await sleep(850) }
+            if (!alive) return
+            setPress(n => n + 1); setState(s => ({ ...s, ...(a.set || {}), press: a.click })); await sleep(260)
+            setState(s => ({ ...s, press: null, ...(a.then || {}) })); await sleep(250)
+          } else if (a.type) {
+            for (let c = 1; c <= a.text.length && alive; c++) { setState(s => ({ ...s, [a.type]: a.text.slice(0, c) })); await sleep(a.speed ?? 28) }
+          } else if (a.fill) {
+            for (let c = 1; c <= a.fill && alive; c++) { setState(s => ({ ...s, filled: c })); await sleep(120) }
+          } else if (a.set) { setState(s => ({ ...s, ...a.set })); await sleep(250) }
+          else if (a.wait) await sleep(a.wait)
+        }
+        if (!alive) return
+        setState(poster); setCur(null)
+        await sleep(2600)
+      }
+    })()
+    return () => { alive = false; setState(poster); setCur(null) }
+  }, [inView])
   const Screen = SCREENS[state.screen]
   return (
     <div style={{ borderRadius: 12, overflow: 'hidden', background: '#fff', boxShadow: '0 1px 2px rgba(30,20,70,0.06), 0 24px 56px -28px rgba(30,20,70,0.3)' }}>
@@ -61,9 +102,15 @@ export function FlowShot({ i }) {
         <span style={{ marginLeft: 'auto', paddingLeft: 10, fontSize: 11.5, color: '#8a8f98', whiteSpace: 'nowrap' }}>{who}</span>
       </div>
       <div ref={ref} aria-hidden style={{ position: 'relative', width: '100%', aspectRatio: `${w} / ${h}`, overflow: 'hidden' }}>
-        <div style={{ position: 'absolute', left: 0, top: 0, width: CW, height: CH, transformOrigin: '0 0', transform: `scale(${k}) translate(${-x}px, ${-y}px)`, visibility: k ? 'visible' : 'hidden', pointerEvents: 'none' }}>
-          <style>{KEYFRAMES}</style>
-          <Screen s={state} />
+        <div ref={canvas} style={{ position: 'absolute', left: 0, top: 0, width: CW, height: CH, transformOrigin: '0 0', transform: `scale(${k}) translate(${-x}px, ${-y}px)`, visibility: k ? 'visible' : 'hidden', pointerEvents: 'none' }}>
+          <style>{KEYFRAMES + '@keyframes bkRip{0%{opacity:.8;transform:scale(.3)}100%{opacity:0;transform:scale(1.8)}}'}</style>
+          <div key={state.screen} style={{ position: 'absolute', inset: 0, animation: 'bkFade .35s ease both' }}><Screen s={state} /></div>
+          {cur && (
+            <div style={{ position: 'absolute', left: 0, top: 0, zIndex: 50, transform: `translate(${cur[0]}px, ${cur[1]}px)`, transition: 'transform .8s cubic-bezier(.6,0,.25,1)' }}>
+              <span key={press} style={{ position: 'absolute', left: -20, top: -20, width: 40, height: 40, borderRadius: '50%', background: 'rgba(0,123,192,0.4)', opacity: 0, animation: press ? 'bkRip .5s ease-out' : 'none' }} />
+              <svg width="26" height="26" viewBox="0 0 24 24" style={{ position: 'absolute', left: -4, top: -3, filter: 'drop-shadow(0 2px 3px rgba(0,0,0,.3))' }}><path d="M4 2l15 10.5-6.6 1.3 3.8 7.3-2.8 1.4-3.8-7.3L4 20z" fill="#111" stroke="#fff" strokeWidth="1.5" strokeLinejoin="round" /></svg>
+            </div>
+          )}
         </div>
       </div>
     </div>
