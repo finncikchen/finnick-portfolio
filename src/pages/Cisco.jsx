@@ -408,24 +408,34 @@ function BeforeAfter() {
     <div style={WIDE}>
       <style>{'.ba{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}@media(max-width:860px){.ba{grid-template-columns:1fr}}'}</style>
       <div className="ba">
-        {BA.map(({ k, src, line, alt }, side) => (
-          <div key={k} style={{ background: '#ffffff', borderRadius: 20, overflow: 'hidden', boxShadow: '0 1px 0 rgba(0,0,0,0.04), 0 12px 32px rgba(30,50,90,0.06)', display: 'flex', flexDirection: 'column' }}>
+        {BA.map(({ k, src, line, alt }, side) => {
+          // before reads as the old, muted state (gray card, red tag, gray numbers); after is the lit one (white, blue tag, blue numbers)
+          const tone = side ? { bg: '#ffffff', tagBg: 'rgba(47,111,224,0.08)', tag: '#2f6fe0', num: '#2a64cc', head: INK }
+                            : { bg: '#eceef2', tagBg: 'rgba(217,48,37,0.09)', tag: '#c5281e', num: '#7b808c', head: '#4a4f5c' }
+          return (
+          <div key={k} style={{ background: side ? 'linear-gradient(180deg, #ffffff 0%, #ffffff 52%, #f3f7fe 100%)' : tone.bg, borderRadius: 20, overflow: 'hidden', boxShadow: side ? 'inset 0 0 0 1px rgba(47,111,224,0.1), inset 0 1px 0 rgba(255,255,255,0.9), 0 1px 2px rgba(30,60,120,0.04), 0 28px 56px -30px rgba(47,111,224,0.32)' : 'none', display: 'flex', flexDirection: 'column' }}>
             <video src={src} autoPlay muted loop playsInline preload="metadata" aria-label={alt}
-              style={{ width: '100%', display: 'block', aspectRatio: '16 / 9', objectFit: 'cover', background: '#f3f5f8', filter: side ? 'none' : 'saturate(0.7)' }} />
+              style={{ width: '100%', display: 'block', aspectRatio: '16 / 9', objectFit: 'cover', background: '#f3f5f8', filter: side ? 'none' : 'saturate(0.35) brightness(0.97)' }} />
             <div style={{ padding: '30px 30px 14px', flex: 1 }}>
-              <p style={{ fontFamily: F, fontSize: 14, fontWeight: 500, letterSpacing: '0.02em', color: SUB, margin: '0 0 12px' }}>{k}</p>
-              <h3 style={{ fontFamily: F, fontWeight: 500, fontSize: 'clamp(22px, 2vw, 26px)', lineHeight: 1.15, letterSpacing: '-0.02em', color: INK, margin: 0, minHeight: '2.3em' }}>{line}</h3>
+              <p style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontFamily: F, fontSize: 13, fontWeight: 600, letterSpacing: '0.04em', textTransform: 'uppercase', color: tone.tag, background: tone.tagBg, borderRadius: 999, padding: '5px 12px 5px 10px', margin: '0 0 16px' }}>
+                {side
+                  ? <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                  : <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg>}
+                {k}
+              </p>
+              <h3 style={{ fontFamily: F, fontWeight: 500, fontSize: 'clamp(22px, 2vw, 26px)', lineHeight: 1.15, letterSpacing: '-0.02em', color: tone.head, margin: 0, minHeight: '2.3em' }}>{line}</h3>
             </div>
             <dl style={{ margin: 0, padding: '0 30px 18px' }}>
               {RESULTS.map(r => (
-                <div key={r[2]} style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 16, padding: '16px 0', borderTop: '1px solid #eef0f3' }}>
+                <div key={r[2]} style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 16, padding: '16px 0', borderTop: `1px solid ${side ? 'rgba(47,111,224,0.09)' : '#dfe2e8'}` }}>
                   <dt style={{ fontFamily: F, fontSize: 15, color: SUB }}>{r[2]}</dt>
-                  <dd style={{ fontFamily: F, fontSize: 22, fontWeight: 500, letterSpacing: '-0.02em', color: INK, margin: 0, whiteSpace: 'nowrap' }}>{r[side]}</dd>
+                  <dd style={{ fontFamily: F, fontSize: 22, fontWeight: 500, letterSpacing: '-0.02em', color: tone.num, margin: 0, whiteSpace: 'nowrap' }}>{r[side]}</dd>
                 </div>
               ))}
             </dl>
           </div>
-        ))}
+          )
+        })}
       </div>
     </div>
   )
