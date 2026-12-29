@@ -10,6 +10,8 @@ import CurtainIntro from '../components/CurtainIntro'
 import AsciiField from '../components/AsciiField'
 import Studio3D from '../components/Studio3D'
 import SiteFooter from '../components/SiteFooter'
+import SoftFrame from '../components/SoftFrame'
+import CompanyMark from '../components/CompanyMark'
 import homeBg from '../assets/images/home-bg.webp'
 
 import thumbBytedance  from '../assets/images/thumb-bytedance.webp'
@@ -155,7 +157,10 @@ export default function Home() {
     SplitText.create('.home-title', {
       type: 'words, chars', charsClass: 'home-title-char', autoSplit: true,
       onSplit: (self) => {
-        chars = self.chars.map(el => ({
+        // the company marks land with the letters and lean with them
+        const logos = gsap.utils.toArray('.home-title-logo')
+        gsap.from(logos, { autoAlpha: 0, scale: 0.5, transformOrigin: '50% 50%', duration: 0.7, delay: 0.55, ease: 'back.out(1.6)', stagger: 0.1 })
+        chars = [...self.chars, ...logos].map(el => ({
           el,
           y: gsap.quickTo(el, 'y', { duration: 0.5, ease: 'power3.out' }),
           r: gsap.quickTo(el, 'rotation', { duration: 0.5, ease: 'power3.out' }),
@@ -264,22 +269,15 @@ export default function Home() {
         <div ref={stageRef} style={{ position: 'relative', height: '100dvh', overflow: 'hidden', pointerEvents: 'none' }}>
         <Studio3D />
         <section className="home-hero" style={{ pointerEvents: 'auto', position: 'absolute', left: 0, right: 0, bottom: 0, padding: '0 clamp(20px, 8vw, 160px) clamp(28px, 5vh, 56px)', maxWidth: '1120px', margin: '0 auto', boxSizing: 'content-box' }}>
-          {/* verified badge */}
-          <div style={{ marginBottom: 20 }}>
-            <svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M18 2L21.5 6.5L27.5 5.5L28.5 11.5L34 14L31.5 19.5L34 25L28.5 27.5L27.5 33.5L21.5 32.5L18 37L14.5 32.5L8.5 33.5L7.5 27.5L2 25L4.5 19.5L2 14L7.5 11.5L8.5 5.5L14.5 6.5L18 2Z" fill="#1D9BF0"/>
-              <path d="M12 18.5L16 22.5L24 14.5" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
-          </div>
           <h1 className="home-title" style={{
             fontFamily: DISPLAY, fontWeight: 400,
             fontSize: 'clamp(28px, 3.4vw, 48px)',
             lineHeight: 1.16, letterSpacing: '-0.03em',
-            color: '#edf0f7', margin: '0 0 20px', maxWidth: 1000,
+            color: '#edf0f7', margin: '0 0 20px', maxWidth: 1120,
           }}>
             <span style={{ display: 'block' }}>Finnick is a <span className="home-title-hit">Product Designer</span></span>
             <span style={{ display: 'block' }}>based in <span className="home-title-hit">Seattle.</span></span>
-            <span style={{ display: 'block', color: 'rgba(237,240,247,0.5)', marginTop: '0.18em' }}>Worked at <span className="home-title-hit home-title-co" data-project="cisco">Cisco</span>, <span className="home-title-hit home-title-co" data-project="bytedance">ByteDance</span>, and <span className="home-title-hit home-title-co" data-project="bosch">Bosch</span>.</span>
+            <span style={{ display: 'block', color: 'rgba(237,240,247,0.5)', marginTop: '0.18em', textWrap: 'balance' }}>Worked at <span style={{ whiteSpace: 'nowrap' }}><CompanyMark id="cisco" /><span className="home-title-hit home-title-co" data-project="cisco">Cisco</span>,</span> <span style={{ whiteSpace: 'nowrap' }}><CompanyMark id="bytedance" /><span className="home-title-hit home-title-co" data-project="bytedance">ByteDance</span>,</span> and <span style={{ whiteSpace: 'nowrap' }}><CompanyMark id="bosch" /><span className="home-title-hit home-title-co" data-project="bosch">Bosch</span>.</span></span>
           </h1>
           <p className="home-sub" style={{
             fontFamily: SANS, fontWeight: 300,
@@ -346,10 +344,10 @@ function ProjectCard({ project: p }) {
       {/* image */}
       <div className="home-media" style={{
         position: 'relative', aspectRatio: '16/9',
-        overflow: 'hidden', borderRadius: 10,
-        background: '#0b0e18', transformOrigin: '50% 0%', willChange: 'transform',
+        borderRadius: 10, transformOrigin: '50% 0%', willChange: 'transform',
         transition: `scale 160ms ${EASE_OUT}`,
       }}>
+        <SoftFrame active={hovered}>
         {p.cover ? (
           <Cover id={p.id} hovered={hovered} />
         ) : p.thumb ? (
@@ -364,6 +362,7 @@ function ProjectCard({ project: p }) {
           />
         ) : null}
         {p.mark && <img src={p.mark} alt="Exhibited at drupa" style={{ position: 'absolute', right: '3.2%', top: '5.6%', width: '6%', minWidth: 40, height: 'auto', pointerEvents: 'none' }} />}
+        </SoftFrame>
       </div>
 
       {/* info */}

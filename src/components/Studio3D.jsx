@@ -35,10 +35,13 @@ function drawWindow(g, w, h) {
 }
 
 // the room falls away into the dark in a soft oval, like the reach of the lamp
-const ROOM_FADE = 'radial-gradient(ellipse 50% 50% at 50% 50%,#000 62%,transparent 100%)'
+const ROOM_FADE = 'radial-gradient(ellipse 50% 50% at 50% 50%,#000 50%,rgba(0,0,0,.82) 64%,rgba(0,0,0,.4) 82%,transparent 100%)'
 // the canvas is this much larger than the room it shows, so the oval fades out before it reaches the canvas edge
 const BLEED = 1.24
 const RETRIES = 2
+// what the window says he is doing; pointing at a company in the headline brings up his work there
+const IDLE_STATUS = 'Vibe coding...'
+const COMPANY_STATUS = { cisco: 'Taming servers...', bytedance: 'Herding robots...', bosch: 'Chasing invoices...' }
 
 export default function Studio3D() {
   const box = useRef(null), ref = useRef(null)
@@ -55,7 +58,8 @@ export default function Studio3D() {
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
       renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap
       const scene = new THREE.Scene()
-      const { model, bones, lids, smileLine, fingers, point } = rigFigure(gltf)
+      const { model, bones, lids, fingers, point, liveFace } = rigFigure(gltf)
+      const face = liveFace(renderer)
       model.scale.setScalar(FIGURE_SCALE); model.position.set(...FIGURE_AT); model.rotation.y = FIGURE_TURN
       const { props, mug } = createProps()
       mug.scale.setScalar(0.8)
@@ -67,16 +71,24 @@ export default function Studio3D() {
       const statusMap = new THREE.CanvasTexture(status); statusMap.colorSpace = THREE.SRGBColorSpace
       const statusMesh = new THREE.Mesh(new THREE.PlaneGeometry(3, 0.4), new THREE.MeshBasicMaterial({ map: statusMap, transparent: true, depthWrite: false }))
       statusMesh.position.set(-0.94, 1.87, 0.02); statusMesh.castShadow = false; glass.add(statusMesh)
-      const STATUS = 'Vibe coding...'
       let statusAt = 0
+      // old letters drop away, then the new line rises in letter by letter
+      const line = { now: IDLE_STATUS, next: IDLE_STATUS, since: -10 }
+      const say = (text) => { if (text !== line.next) { line.next = text; line.since = performance.now() / 1000 } }
       const drawStatus = (t = 0) => {
         const g = status.getContext('2d'); g.clearRect(0, 0, 600, 80)
-        g.fillStyle = 'rgba(255,255,255,.8)'; g.font = '400 50px Manrope, sans-serif'; g.textBaseline = 'middle'
+        g.fillStyle = '#fff'; g.font = '400 50px Manrope, sans-serif'; g.textBaseline = 'middle'
+        const age = t - line.since, OUT = 0.18
+        if (line.now !== line.next && age > OUT) line.now = line.next
+        const leaving = line.now !== line.next
         // a ripple runs through the letters, each one hopping as it passes
-        ;[...STATUS].forEach((c, i) => {
+        ;[...line.now].forEach((c, i) => {
           const hop = reduce ? 0 : Math.pow(Math.max(0, Math.sin(t * 4.2 - i * 0.5)), 3) * 13
-          g.fillText(c, g.measureText(STATUS.slice(0, i)).width, 46 - hop)
+          const show = leaving ? 1 - age / OUT : Math.min(1, Math.max(0, (age - OUT - i * 0.018) / 0.22)), eased = 1 - (1 - show) ** 3
+          g.globalAlpha = 0.8 * eased
+          g.fillText(c, g.measureText(line.now.slice(0, i)).width, 46 - hop * eased + (1 - eased) * (leaving ? -10 : 14))
         })
+        g.globalAlpha = 1
         statusMap.needsUpdate = true
       }
       drawStatus()
@@ -85,8 +97,8 @@ export default function Studio3D() {
       camera.position.set(CENTER[0], CENTER[1] + 0.6, dist); camera.lookAt(CENTER[0], CENTER[1], 0)
       scene.add(new THREE.HemisphereLight('#c4cdf5', '#3a3d60', 0.15))
       // the pendant lamp is the room's light; this soft wash only keeps the figure readable and gives him a shadow
-      const fill = new THREE.SpotLight('#ffe6cc', 0.9, 0, 0.95, 1, 0); fill.position.set(-4, 11, 13); fill.target.position.set(-0.6, 0, 0.3); scene.add(fill, fill.target)
-      fill.castShadow = true; fill.shadow.mapSize.set(1024, 1024); fill.shadow.bias = -0.0006; fill.shadow.normalBias = 0.03
+      const fill = new THREE.SpotLight('#ffe6cc', 1, 0, 0.95, 1, 0); fill.position.set(-4, 11, 13); fill.target.position.set(-0.6, 0, 0.3); scene.add(fill, fill.target)
+      fill.castShadow = true; fill.shadow.mapSize.set(512, 512); fill.shadow.bias = -0.0006; fill.shadow.normalBias = 0.03
       // cold window light along his far side, and the screen's glow on his face
       const rim = new THREE.DirectionalLight('#7f9bff', 0.7); rim.position.set(8, 3, 2); scene.add(rim)
       const screen = new THREE.PointLight('#d5e0ff', 2.2, 5, 1.4); screen.position.set(0, 1.5, 0.75); scene.add(screen)
@@ -94,7 +106,7 @@ export default function Studio3D() {
       const armGlow = new THREE.PointLight('#ffe2c8', 0, 2.2, 1); scene.add(armGlow)
 
       let visible = true, lastExit = 0
-      const P = { blink: 0, wave: 0, wag: 0, reach: 0, lift: 0, carry: 0, tilt: 0, look: 0, steam: 1 }
+      const P = { blink: 0, wave: 0, wag: 0, reach: 0, lift: 0, carry: 0, tilt: 0, look: 0, steam: 1, still: 0, react: 0, rx: 0, ry: 0, wide: 0, smile: 0, wink: 0 }
       const hand = new THREE.Vector3(), grip = new THREE.Vector3(), dir = new THREE.Vector3(), from = new THREE.Vector3(), to = new THREE.Vector3(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion()
       const mix = (a, b, k) => a.map((n, i) => n + (b[i] - n) * k)
       Object.entries(SEATED).forEach(([n, d]) => point(n, ...d))
@@ -138,15 +150,23 @@ export default function Studio3D() {
       const waveArm = V(POSES.wave.RightArm).normalize(), waveFore = V(POSES.wave.RightForeArm).normalize()
       const base = new THREE.Vector3(), mugBasis = new THREE.Matrix4()
       // he glances towards the visitor's pointer
-      const gaze = { x: 0, y: 0, tx: 0, ty: 0 }
+      const gaze = { x: 0, y: 0, tx: 0, ty: 0, at: -10 }, eye = { x: 0, y: 0 }
+      // what the pointer is resting on, eased, so things stir a little before they are clicked
+      const hot = { him: 0, mug: 0, on: null }, topic = { id: null, k: 0 }
       // a pointer passing through the plant pushes the leaves the way it was moving; they spring back on their own
       const plantAt = new THREE.Vector3(), brush = { x: 0, v: 0, lastX: null }
       const look = { x: 0, y: 0, tx: 0, ty: 0 }, swing = { a: 0, v: 0 }, lit = { level: 1, on: true }
       const probe = new THREE.Vector3(), probe2 = new THREE.Vector3()
-      let lastX = null, wave, sip, greet = false, drink = false
+      let lastX = null, wave, sip, react, greet = false, drink = false
       const onPointer = (e) => {
-        gaze.tx = (e.clientX / window.innerWidth - 0.5) * 0.5; gaze.ty = (e.clientY / window.innerHeight - 0.5) * 0.22
         const box = wrap.getBoundingClientRect()
+        // measured from his own face, so he really looks at the pointer
+        const [hx, hy] = onScreen(bones.Head.node.getWorldPosition(probe).add(probe2.set(0, 0.5, 0)), box)
+        gaze.tx = THREE.MathUtils.clamp((e.clientX - hx) / window.innerWidth, -0.55, 0.55) * 0.55
+        gaze.ty = THREE.MathUtils.clamp((e.clientY - hy) / window.innerHeight, -0.5, 0.6) * 0.3
+        gaze.at = performance.now() / 1000
+        const company = e.target.closest?.('.home-title-co')?.dataset.project ?? null
+        if (company !== topic.id) { topic.id = company; say(COMPANY_STATUS[company] ?? IDLE_STATUS) }
         plantAt.set(...PLANT_AT).project(camera)
         const px = box.left + (plantAt.x + 1) / 2 * box.width, py = box.top + (1 - plantAt.y) / 2 * box.height
         const near = Math.hypot(e.clientX - px, e.clientY - py) < box.width * 0.085 / BLEED
@@ -157,6 +177,7 @@ export default function Studio3D() {
         const inside = e.clientX > box.left && e.clientX < box.right && e.clientY > box.top && e.clientY < box.bottom
         const hit = inside ? hitAt(e.clientX, e.clientY, box) : null
         document.body.dataset.sceneHot = hit ? '1' : ''
+        hot.on = hit
         if (hit === 'lamp' && lastX !== null) swing.v += THREE.MathUtils.clamp(e.clientX - lastX, -24, 24) * 0.00022
         lastX = e.clientX
       }
@@ -178,21 +199,60 @@ export default function Studio3D() {
         else if (hit === 'him' && !wave.isActive()) greet = true   // mid-sip he finishes first
         else if (hit === 'mug') drink = true
       }
+      // the lamp goes out: he freezes, eyes wide, looks up at it, then gives up and types on by the screen.
+      // it comes back: he looks up, smiles, and gets back to work
+      const LAMP = { rx: -0.32, ry: -0.2 }
+      const notice = (on) => ctx.add(() => {
+        react?.kill()
+        react = gsap.timeline()
+        if (!on) react
+          .to(P, { still: 1, wide: 1, smile: 0, duration: 0.12, ease: 'power2.out' }, 0.16)
+          .to(P, { wink: 1, duration: 0.07, ease: 'none', repeat: 1, yoyo: true }, 0.62)
+          .to(P, { react: 1, ...LAMP, duration: 0.4, ease: 'power2.out' }, 0.78)
+          .to(P, { wide: 0.35, duration: 0.5 }, 1.2)
+          .to(P, { wink: 1, duration: 0.07, ease: 'none', repeat: 1, yoyo: true }, 1.75)
+          .to(P, { rx: 0, ry: 0.1, duration: 0.6, ease: 'power2.inOut' }, 2)
+          .to(P, { still: 0, wide: 0, duration: 0.4 }, 2.5)
+          .to(P, { react: 0, duration: 0.9, ease: 'sine.inOut' }, 3.3)
+        else react
+          .to(P, { wink: 1, duration: 0.07, ease: 'none', repeat: 1, yoyo: true }, 0.2)
+          .to(P, { react: 1, still: 1, wide: 0, ...LAMP, duration: 0.45, ease: 'power2.out' }, 0.28)
+          .to(P, { smile: 1, duration: 0.45, ease: 'sine.inOut' }, 0.6)
+          .to(P, { rx: 0, ry: 0.06, duration: 0.6, ease: 'power2.inOut' }, 1.5)
+          .to(P, { still: 0, duration: 0.4 }, 1.9)
+          .to(P, { smile: 0, react: 0, duration: 0.8, ease: 'sine.inOut' }, 2.5)
+      })
       // a tug on the lamp: it swings, and the light stutters before it settles
       const pull = () => {
         swing.v += 0.012 * (Math.random() < 0.5 ? -1 : 1)
         lit.on = !lit.on
         gsap.killTweensOf(lit, 'level')
+        notice(lit.on)
         if (lit.on) gsap.timeline().to(lit, { level: 0.75, duration: 0.05 }).to(lit, { level: 0.1, duration: 0.07 }, '+=0.05').to(lit, { level: 1, duration: 0.3, ease: 'power2.out' }, '+=0.09')
         else gsap.timeline().to(lit, { level: 0.25, duration: 0.05 }).to(lit, { level: 0.6, duration: 0.05 }).to(lit, { level: 0, duration: 0.18, ease: 'power2.in' })
       }
       if (!reduce) { window.addEventListener('pointermove', onPointer, { passive: true }); window.addEventListener('click', onClick) }
+      let posedAt = 0
       const pose = (t = 0) => {
-        gaze.x += (gaze.tx - gaze.x) * 0.06; gaze.y += (gaze.ty - gaze.y) * 0.06
+        // easing by elapsed time, so he moves the same on a 60 and a 120 Hz screen
+        const dt = Math.min(0.1, Math.max(0, t - posedAt)); posedAt = t
+        const near60 = (k) => 1 - (1 - k) ** (dt * 60)
+        // a pointer that has stopped for a while loses him to the screen again, unless it rests on a company
+        const bored = !topic.id && t - gaze.at > 3.5, watch = 1 - P.react
+        const tx = (bored ? 0 : gaze.tx) * watch + P.rx * P.react, ty = (bored ? 0.05 : gaze.ty) * watch + P.ry * P.react
+        // the eyes get there first and the head follows, which lets the eyes settle back towards the middle
+        gaze.x += (tx - gaze.x) * near60(0.05); gaze.y += (ty - gaze.y) * near60(0.05)
         const calm = 1 - Math.max(P.look, P.tilt)
-        lids.forEach(({ lid, lash, h }) => { lid.visible = P.blink > 0.02; lash.visible = P.blink > 0.6; lid.scale.y = h * Math.max(0.05, P.blink) })
+        const unit = (v) => THREE.MathUtils.clamp(v, -1, 1)
+        eye.x += (unit((tx - gaze.x) * 5 + tx * 1.6) * calm - eye.x) * near60(0.1)
+        eye.y += (unit(-(ty - gaze.y) * 6 - ty * 2.4) * calm - P.look * 0.7 - eye.y) * near60(0.1)
+        hot.him += ((hot.on === 'him') - hot.him) * near60(0.2); hot.mug += ((hot.on === 'mug') - hot.mug) * near60(0.2)
+        topic.k += (!!topic.id - topic.k) * near60(0.12)
+        face.eyes(eye.x, eye.y, 1 + P.wide * 0.3 + hot.him * 0.1)
+        const shut = Math.max(P.blink, P.wink)
+        lids.forEach(({ lid, lash, h }) => { lid.visible = shut > 0.02; lash.visible = shut > 0.6; lid.scale.y = h * Math.max(0.05, shut) * (1 + P.wide * 0.3) })
         const sway = reduce ? 0 : 1, away = 1 - Math.min(1, P.wave * 4)
-        const tap = Math.sin(t * 9) * Math.sin(t * 2.3) * 0.05 * sway
+        const tap = Math.sin(t * 9) * Math.sin(t * 2.3) * 0.05 * sway * (1 - P.still)
         carry.getPoint(P.lift, base)
         const heldG = home.g.clone().lerp(lips.g, P.lift).normalize(), heldU = home.u.clone().lerp(lips.u, P.tilt * 0.65 + P.lift * 0.35).normalize()
         const g = type.g.clone().lerp(heldG, P.reach).normalize(), u = type.u.clone().lerp(heldU, P.reach).normalize()
@@ -212,8 +272,7 @@ export default function Studio3D() {
         applyArm(solved)
         bones.RightForeArm.node.getWorldPosition(armGlow.position); armGlow.position.z += 1.2; armGlow.position.y += 0.25
         armGlow.intensity = 1.5 * Math.min(1, P.wave * 2.5)
-        const smile = gsap.parseEase('sine.inOut')(Math.min(1, P.wave * 1.6))
-        fingers.morphTargetInfluences[1] = 0.8 * smile; smileLine.material.opacity = smile; smileLine.visible = smile > 0.01
+        face.smile(Math.max(gsap.parseEase('sine.inOut')(Math.min(1, P.wave * 1.6)), P.smile, topic.k > 0.02 ? topic.k : 0))
         fingers.morphTargetInfluences[0] = Math.min(1, Math.max(0, (P.reach - 0.55) / 0.4)) * 0.6 * (1 - P.wave)
         point('LeftForeArm', SEATED.LeftForeArm[0], SEATED.LeftForeArm[1] - tap * away, SEATED.LeftForeArm[2])
         q.setFromEuler(new THREE.Euler(-0.1 + gaze.y * calm - P.tilt * 0.3 + P.look * 0.1 + Math.sin(t * 0.7) * 0.012 * sway, -P.look * 0.3 + gaze.x * calm + Math.sin(t * 0.43) * 0.02 * sway, P.wave * 0.07))
@@ -221,6 +280,7 @@ export default function Studio3D() {
         const n = palmSide(heldG, heldU).negate(), z = new THREE.Vector3().crossVectors(n, heldU).normalize()
         mug.quaternion.setFromRotationMatrix(mugBasis.makeBasis(n, new THREE.Vector3().crossVectors(z, n), z))
         mug.position.copy(base).multiplyScalar(FIGURE_SCALE).add(model.position)
+        mug.position.y += hot.mug * (1 - P.reach) * (0.05 + Math.sin(t * 5) * 0.012)
       }
       const ctx = gsap.context(() => {
         if (reduce) return
@@ -236,7 +296,7 @@ export default function Studio3D() {
           .to(P, { wag: -1, duration: 0.36, ease, repeat: 3, yoyo: true })
           .to(P, { wag: 0, duration: 0.2, ease })
           .to(P, { wave: 0, duration: 0.95, ease: 'power2.inOut' }, '+=0.05')
-        sip = gsap.timeline({ repeat: -1, repeatDelay: 6, delay: 8.5 })
+        sip = gsap.timeline({ repeat: -1, repeatDelay: 14, delay: 12 })
           .to(P, { look: 1, duration: 0.7, ease })
           .to(P, { reach: 1, duration: 1.05, ease: 'power2.inOut' }, 0.12)
           .to(P, { steam: 0, duration: 0.5, ease }, 0.8)
@@ -293,7 +353,7 @@ export default function Studio3D() {
       cleanup = () => {
         window.removeEventListener('pointermove', onPointer); window.removeEventListener('click', onClick); delete document.body.dataset.sceneHot; gsap.ticker.remove(tick); ctx.revert(); ro.disconnect(); io.disconnect(); clearInterval(clock)
         scene.traverse((o) => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose?.() })
-        renderer.dispose(); renderer.forceContextLoss()
+        face.dispose(); renderer.dispose(); renderer.forceContextLoss()
       }
     }).catch((err) => {
       // a dropped download or a busy GPU is usually gone a moment later, so try again on a fresh canvas
