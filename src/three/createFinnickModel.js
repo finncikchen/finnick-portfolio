@@ -454,7 +454,7 @@ export const pool = (parent, w, h, strength, at, flat, color = '1.0, 0.76, 0.46'
 
 // pendant lamp: everything below the ceiling hook swings together, and level dims all of its light at once
 // reach is how far the beam falls below the shade; wall and ground are the pools it throws: [w, h, strength, position]
-export function createPendant(room, cord, shade, { at, wall, ground, reach = 3.35, spread = 1.75, power = 20 }) {
+export function createPendant(room, cord, shade, { at, wall, ground, reach = 3.35, spread = 1.75, power = 20, soft = 0 }) {
   const lampArm = new THREE.Group(); lampArm.name = 'lamp'; lampArm.position.set(...at); room.add(lampArm)
   mesh('lamp-cord', new THREE.CylinderGeometry(0.012, 0.012, 2.5, 8), cord, lampArm, [0, -1.25, 0])
   mesh('lamp-shade', new THREE.SphereGeometry(0.53, 40, 16, 0, Math.PI * 2, 0, Math.PI / 2), shade, lampArm, [0, -2.75, 0])
@@ -464,13 +464,13 @@ export function createPendant(room, cord, shade, { at, wall, ground, reach = 3.3
   mesh('lamp-bulb', sphere(20), bulbMat, lampArm, [0, -2.75, 0], [0.14, 0.14, 0.14]).castShadow = false
   // the light in the air: strongest under the shade, thinning towards the desk, with no edge to its sides
   const beam = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { k: { value: 1 } },
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { k: { value: 1 }, soft: { value: soft } }, // soft 1 thins the beam and melts its sides
     vertexShader: 'varying vec2 vUv; varying vec3 vN, vV; void main() { vUv = uv; vec4 p = modelViewMatrix * vec4(position, 1.0); vN = normalMatrix * normal; vV = -p.xyz; gl_Position = projectionMatrix * p; }',
-    fragmentShader: 'uniform float k; varying vec2 vUv; varying vec3 vN, vV; void main() { float f = abs(dot(normalize(vN), normalize(vV))); float a = pow(f, 3.0) * pow(vUv.y, 1.6) * smoothstep(0.0, 0.12, vUv.y) * k; gl_FragColor = vec4(vec3(1.0, 0.8, 0.52) * a * 0.42, a); }',
+    fragmentShader: 'uniform float k, soft; varying vec2 vUv; varying vec3 vN, vV; void main() { float f = abs(dot(normalize(vN), normalize(vV))); float a = pow(f, 3.0 + soft * 1.5) * pow(vUv.y, 1.6 + soft * 0.3) * smoothstep(0.0, 0.12, vUv.y) * k; gl_FragColor = vec4(vec3(1.0, 0.8, 0.52) * a * (0.42 - soft * 0.14), a); }',
   })
   const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.2, spread, reach, 48, 1, true), beam)
   cone.position.set(0, -2.775 - reach / 2, 0); lampArm.add(cone)
-  const halo = pool(lampArm, 1.5, 1.5, 0.75, [0, -2.83, 0.08])
+  const halo = pool(lampArm, 1.5 + soft * 1.3, 1.5 + soft * 1.3, 0.75 - soft * 0.27, [0, -2.83, 0.08])
   const wallPool = pool(room, ...wall), groundPool = pool(room, ...ground, true)
   const glow = new THREE.PointLight('#ffc98a', power, 14, 1.4); glow.position.set(0, -3.15, 0.4); lampArm.add(glow)
   // dust turning in the beam
@@ -533,7 +533,7 @@ export function createRoom(drawWindow) {
   for (const x of [-4.1, -3.45, 2.3, 3.05]) mesh('desk-leg', new THREE.BoxGeometry(0.16, 2.6, 0.16), blue, room, [x, -2.1, 1.7])
   mesh('stool-post', new THREE.CylinderGeometry(0.07, 0.07, 1.9, 16), mat('#2f79b8', 0.5), room, [-0.1, -2.35, -0.7])
   mesh('stool-seat', new THREE.BoxGeometry(1.6, 0.1, 0.9), mat('#2f79b8', 0.5), room, [-0.1, -1.4, -0.7])
-  const { lampArm, lamp } = createPendant(room, deep, blue, { at: [-1.6, 6.25, 0.2], wall: [9, 8, 0.26, [-1.6, 2.5, -1.55]], ground: [5.2, 2.6, 0.3, [-1.6, 0.02, 0.45]] })
+  const { lampArm, lamp } = createPendant(room, deep, blue, { at: [-1.6, 6.25, 0.2], wall: [12, 10.5, 0.34, [-1.6, 2.3, -1.55]], ground: [6.6, 3.2, 0.26, [-1.6, 0.02, 0.45]], spread: 2.3, power: 19, soft: 1 })
   pool(room, 5, 2.4, 0.16, [3, 0.02, 0.45], true, '0.45, 0.58, 1.0')
   // plant
   mesh('pot', new THREE.CylinderGeometry(0.33, 0.27, 0.72, 32), mat('#6a5fb8', 0.7), room, [-3.74, 0.36, 0.5])

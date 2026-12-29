@@ -48,6 +48,40 @@ a {
 .site-nav { gap: 36px; padding-right: 190px; }
 .site-nav--minimal { padding-right: 0; }
 .contact-button { padding: 4px 14px 4px 4px; }
+/* Frosted glass shared by everything that floats: Contact me, its menu, All Work.
+   One material in two tones that follow what is behind it; the light inside is the same periwinkle, lavender, mint and pink.
+   The blur sits on ::before because a menu inside a blurred parent could not blur the page itself. */
+.glass { --ink: 255 255 255; --ok: #7be0a8; --tint: rgba(30,34,72,0.3); --sheen: rgba(255,255,255,0.05); --edge: rgba(214,220,255,0.09); --lip: rgba(255,255,255,0.09); --drop: rgba(0,0,10,0.16); --glow: 0.15; }
+.glass[data-tone="light"] { --ink: 36 41 84; --ok: #1d8a55; --tint: rgba(255,255,255,0.2); --sheen: rgba(255,255,255,0.38); --edge: rgba(255,255,255,0.6); --lip: rgba(255,255,255,0.95); --drop: rgba(40,48,100,0.12); --glow: 0.2; }
+.glass--panel { --edge: rgba(214,220,255,0.16); --lip: rgba(255,255,255,0.18); --drop: rgba(0,0,10,0.28); --tint: rgba(20,23,54,0.7); --sheen: rgba(170,180,255,0.07); --glow: 0.3; }
+.glass--panel[data-tone="light"] { --edge: rgba(255,255,255,0.6); --lip: rgba(255,255,255,0.95); --drop: rgba(40,48,100,0.12); --tint: rgba(255,255,255,0.55); --sheen: rgba(255,255,255,0.35); --glow: 0.14; }
+.glass::before, .glass::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; }
+.glass::before {
+  background-color: var(--tint); background-image: linear-gradient(180deg, var(--sheen), transparent 70%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%);
+  box-shadow: inset 0 0 0 1px var(--edge), inset 0 1px 0 var(--lip), 0 8px 24px var(--drop);
+  transition: background-color 0.35s ease, box-shadow 0.35s ease;
+}
+.glass::after {
+  background:
+    radial-gradient(closest-side, rgba(142,158,255,0.95), rgba(142,158,255,0)) 130% -17% / 75% 190% no-repeat,
+    radial-gradient(closest-side, rgba(200,170,250,0.85), rgba(200,170,250,0)) 150% 12% / 50% 180% no-repeat,
+    radial-gradient(closest-side, rgba(160,226,232,0.8), rgba(160,226,232,0)) 25% -43% / 60% 170% no-repeat,
+    radial-gradient(closest-side, rgba(255,196,216,0.65), rgba(255,196,216,0)) -5% -5% / 45% 190% no-repeat;
+  opacity: var(--glow); transition: opacity 0.35s ease;
+  animation: glass-drift 9s ease-in-out infinite alternate;
+}
+/* on dark pages it rests as quietly as the links beside it and wakes under the pointer */
+.contact-pill { --text: 0.94; }
+.contact-pill[data-tone="dark"] { --text: 0.7; }
+.contact-button { transition: color 0.35s ease; }
+.contact-button img { transition: filter 0.35s ease; }
+.contact-pill[data-tone="dark"] img { filter: saturate(0.8) brightness(0.86); }
+.contact-pill[data-tone="dark"]:has(.contact-button:hover), .contact-pill[data-tone="dark"][data-open="true"] { --glow: 0.4; --edge: rgba(214,220,255,0.18); --lip: rgba(255,255,255,0.2); --text: 0.95; }
+.contact-pill[data-tone="dark"]:has(.contact-button:hover) img, .contact-pill[data-tone="dark"][data-open="true"] img { filter: none; }
+.contact-pill[data-tone="light"]:has(.contact-button:hover), .contact-pill[data-tone="light"][data-open="true"] { --glow: 0.36; }
+@keyframes glass-drift { to { background-position: 50% -10%, 120% 4%, 100% -40%, 23% -12%; } }
+@media (prefers-reduced-motion: reduce) { .glass::after { animation: none; } }
 .fs-hero { aspect-ratio: 2160 / 1268; }
 .persona-stage { padding-right: 12%; }
 

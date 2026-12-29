@@ -73,6 +73,49 @@ function relax(mesh) {
   geometry.computeBoundingSphere(); geometry.computeBoundingBox()
 }
 
+// The eyes and mouth are paint on the skin, and the texture is an atlas of scraps, so they cannot slide in it.
+// The front of the face is photographed once into one flat picture, and the shader reads the eyes from a shifted
+// spot in that picture. The painted mouth is covered with the skin just below it while the drawn smile is up.
+const FACE = { x: -0.09, y: 1.39, w: 0.18, h: 0.18 }, MOUTH_Y = 1.446
+function photographFace(mesh, renderer) {
+  const shot = new THREE.WebGLRenderTarget(1024, 1024, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 8 })
+  const flat = new THREE.Mesh(mesh.geometry, new THREE.MeshBasicMaterial({ map: mesh.material.map, toneMapped: false })); flat.frustumCulled = false
+  const scene = new THREE.Scene(); scene.add(flat)
+  const camera = new THREE.OrthographicCamera(FACE.x, FACE.x + FACE.w, FACE.y + FACE.h, FACE.y, 0.1, 4); camera.position.z = 2
+  const before = renderer.getRenderTarget()
+  renderer.setRenderTarget(shot); renderer.render(scene, camera); renderer.setRenderTarget(before)
+  flat.material.dispose()
+  return shot
+}
+function paintedFace(mesh, renderer) {
+  const shot = photographFace(mesh, renderer)
+  const uniforms = { faceShot: { value: shot.texture }, eyeShift: { value: new THREE.Vector2() }, eyeOpen: { value: 1 }, mouthHide: { value: 0 } }
+  mesh.material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms)
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest;').replace('#include <begin_vertex>', 'vRest = position;\n#include <begin_vertex>')
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>
+varying vec3 vRest; uniform sampler2D faceShot; uniform vec2 eyeShift; uniform float eyeOpen, mouthHide;
+vec3 shotAt(vec2 at) { return texture2D(faceShot, (at - vec2(${FACE.x}, ${FACE.y})) / vec2(${FACE.w}, ${FACE.h})).rgb; }
+vec4 faceTexel(sampler2D tex, vec2 uv) {
+  vec4 c = texture2D(tex, uv);
+  float front = smoothstep(.02, .04, vRest.z);
+  vec2 eye = vec2(vRest.x < 0. ? -${EYE[0]} : ${EYE[0]}, ${EYE[1]}), p = vRest.xy - eye;
+  float r = length(p / vec2(.034, .034)), w = 1. - smoothstep(.62, 1., r);
+  vec3 moved = shotAt(eye + mix(p, (p - eyeShift) / eyeOpen, w));
+  c.rgb = mix(c.rgb, moved, front * (1. - smoothstep(.96, 1.04, r)));
+  float m = length((vRest.xy - vec2(0., ${MOUTH_Y})) / vec2(.05, .017));
+  vec3 skin = shotAt(vec2(vRest.x, ${MOUTH_Y - 0.026}));
+  c.rgb = mix(c.rgb, skin, mouthHide * front * (1. - smoothstep(.6, 1., m)));
+  return c;
+}`)
+      .replace('#include <map_fragment>', '#ifdef USE_MAP\n diffuseColor *= faceTexel(map, vMapUv);\n#endif')
+      .replace('#include <emissivemap_fragment>', '#ifdef USE_EMISSIVEMAP\n totalEmissiveRadiance *= faceTexel(emissiveMap, vEmissiveMapUv).rgb;\n#endif')
+  }
+  mesh.material.needsUpdate = true
+  return { uniforms, dispose: () => shot.dispose() }
+}
+
 export function rigFigure(gltf) {
   const model = gltf.scene
   model.updateMatrixWorld(true)
@@ -114,6 +157,24 @@ export function rigFigure(gltf) {
     o.material.emissive.set('#ffffff'); o.material.emissiveMap = o.material.map; o.material.emissiveIntensity = 0.18
   })
   const fingers = model.getObjectByProperty('isSkinnedMesh', true)
+  // a face that can look around: eyes(x, y) each -1 to 1, x to the visitor's right and y up; the lids travel with the eyes
+  const headInverse = bones.Head.restWorld.clone().invert(), headScale = bones.Head.node.getWorldScale(new THREE.Vector3()).x, step = new THREE.Vector3()
+  const liveFace = (renderer) => {
+    const { uniforms, dispose } = paintedFace(fingers, renderer)
+    const rest = lids.map(({ lid, lash }) => ({ lid: lid.position.clone(), lash: lash.position.clone(), wide: lid.scale.x }))
+    return {
+      dispose,
+      eyes: (x, y, open = 1) => {
+        uniforms.eyeShift.value.set(x * 0.0085, y * 0.0065); uniforms.eyeOpen.value = open
+        step.set(x * 0.0085, y * 0.0065, 0).applyQuaternion(headInverse).divideScalar(headScale)
+        lids.forEach(({ lid, lash }, i) => { lid.position.copy(rest[i].lid).add(step); lash.position.copy(rest[i].lash).add(step); lid.scale.x = rest[i].wide * open })
+      },
+      smile: (k) => {
+        fingers.morphTargetInfluences[1] = 0.8 * k; uniforms.mouthHide.value = Math.min(1, k * 1.6)
+        smileLine.material.opacity = k; smileLine.visible = k > 0.01
+      },
+    }
+  }
   const dir = new THREE.Vector3(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion()
   // each bone is aimed along a body-space direction (x his left, y up, z forward) from its rest pose
   const point = (name, x, y, z, roll = 0) => {
@@ -124,5 +185,5 @@ export function rigFigure(gltf) {
     const parent = bones[b.parentName]?.world ?? b.parentRest
     b.node.quaternion.copy(q.clone().premultiply(parent.clone().invert()))
   }
-  return { model, bones, lids, smileLine, fingers, point }
+  return { model, bones, lids, smileLine, fingers, point, liveFace }
 }
