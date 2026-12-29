@@ -12,7 +12,7 @@ const LOG = ['Manual reminder sent', `"${MESSAGE}"`, 'Cheng ZHANG · just now']
 
 // Canvas position of a hot spot. The screen sits under a 3D transform, so client rects can't be used here.
 function hotPoint(root, hot) {
-  const el = root.querySelector(`[data-hot="${hot}"]`)
+  const el = root?.querySelector(`[data-hot="${hot}"]`)
   if (!el) return null
   let x = el.offsetWidth / 2, y = el.offsetHeight / 2
   for (let n = el; n && n !== root; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop }
