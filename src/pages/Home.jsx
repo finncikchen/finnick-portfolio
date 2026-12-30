@@ -20,7 +20,7 @@ import thumbYhlo       from '../assets/images/thumb-yhlo.png'
 import thumbFlowerStar from '../assets/images/thumb-flower-star.png'
 import Cover from '../components/HomeCovers'
 import thumbColorDiary from '../assets/images/thumb-colordiary.webp'
-import SpotlightCursor from '../components/SpotlightCursor'
+import ProjectCursor from '../components/ProjectCursor'
 // Cisco thumbnail not yet available — card uses gradient placeholder
 
 gsap.registerPlugin(useGSAP, Flip, ScrollTrigger, SplitText)
@@ -225,7 +225,7 @@ export default function Home() {
   }, { scope: pageRef, dependencies: [visible], revertOnUpdate: true })
 
   return (
-    <div style={{ minHeight: '100vh', background: '#07090f', cursor: 'none' }}
+    <div className="home-root" style={{ minHeight: '100vh', background: '#07090f' }}
          onMouseMove={handleMouseMove}>
 
       {/* curtain bg — fades in with the content, not before */}
@@ -256,7 +256,7 @@ export default function Home() {
       <AsciiField style={{ zIndex: 4, opacity: visible ? 1 : 0, transition: `opacity 1.2s ${EASE_OUT}` }} />
 
 
-      {curtainDone && <SpotlightCursor />}
+      {curtainDone && <ProjectCursor />}
 
       {/* page */}
       <div ref={pageRef} style={{
@@ -269,22 +269,23 @@ export default function Home() {
         {/* ── HERO ── */}
         <div ref={stageRef} style={{ position: 'relative', height: '100dvh', overflow: 'hidden', pointerEvents: 'none' }}>
         <Studio3D />
-        <section className="home-hero" style={{ pointerEvents: 'auto', position: 'absolute', left: 0, right: 0, bottom: 0, padding: '0 clamp(20px, 8vw, 160px) clamp(28px, 5vh, 56px)', maxWidth: '1120px', margin: '0 auto', boxSizing: 'content-box' }}>
+        <section className="home-hero" style={{ pointerEvents: 'auto', position: 'absolute', left: 0, right: 0, bottom: 0, padding: '0 clamp(20px, 8vw, 160px) clamp(36px, 10vh, 112px)', maxWidth: '1120px', margin: '0 auto', boxSizing: 'content-box', textAlign: 'center' }}>
           <h1 className="home-title" style={{
             fontFamily: DISPLAY, fontWeight: 400,
-            fontSize: 'clamp(28px, 3.4vw, 48px)',
-            lineHeight: 1.16, letterSpacing: '-0.03em',
+            fontSize: 'clamp(26px, 2.7vw, 40px)',
+            lineHeight: 1.18, letterSpacing: '-0.03em',
             color: '#edf0f7', margin: '0 0 20px', maxWidth: 1120,
           }}>
-            <span style={{ display: 'block' }}>Finnick is a <span className="home-title-hit">Product Designer</span></span>
-            <span style={{ display: 'block' }}>based in <span className="home-title-hit">Seattle.</span></span>
-            <span style={{ display: 'block', color: 'rgba(237,240,247,0.5)', marginTop: '0.18em', textWrap: 'balance' }}>Worked at <span style={{ whiteSpace: 'nowrap' }}><CompanyMark id="cisco" /><span className="home-title-hit home-title-co" data-project="cisco">Cisco</span>,</span> <span style={{ whiteSpace: 'nowrap' }}><CompanyMark id="bytedance" /><span className="home-title-hit home-title-co" data-project="bytedance">ByteDance</span>,</span> and <span style={{ whiteSpace: 'nowrap' }}><CompanyMark id="bosch" /><span className="home-title-hit home-title-co" data-project="bosch">Bosch</span>.</span></span>
+            {/* one line where it fits; on narrow screens it breaks between the two phrases */}
+            <span style={{ display: 'inline-block', textWrap: 'balance' }}>Finnick is a <span className="home-title-hit">Product Designer</span></span>{' '}
+            <span style={{ display: 'inline-block' }}>based in <span className="home-title-hit">Seattle.</span></span>
+            <span style={{ display: 'block', fontSize: 'clamp(19px, 1.75vw, 26px)', lineHeight: 1.4, letterSpacing: '-0.02em', color: 'rgba(237,240,247,0.6)', marginTop: '0.55em', textWrap: 'balance' }}>Worked at <span style={{ whiteSpace: 'nowrap' }}><CompanyMark id="cisco" /><span className="home-title-hit home-title-co" data-project="cisco">Cisco</span>,</span> <span style={{ whiteSpace: 'nowrap' }}><CompanyMark id="bytedance" /><span className="home-title-hit home-title-co" data-project="bytedance">ByteDance</span>,</span> and <span style={{ whiteSpace: 'nowrap' }}><CompanyMark id="bosch" /><span className="home-title-hit home-title-co" data-project="bosch">Bosch</span>.</span></span>
           </h1>
           <p className="home-sub" style={{
             fontFamily: SANS, fontWeight: 300,
-            color: 'rgba(228,232,240,0.62)', margin: 0, lineHeight: 1.6, fontSize: '18px',
+            color: 'rgba(228,232,240,0.72)', margin: 0, lineHeight: 1.6, fontSize: '16px', textWrap: 'balance',
           }}>
-            Experience across AI, B2B SaaS, and enterprise platforms.
+            Experience across AI, B2B&nbsp;SaaS, and enterprise platforms.
           </p>
         </section>
         </div>

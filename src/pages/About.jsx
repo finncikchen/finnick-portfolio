@@ -4,7 +4,6 @@ import { useGSAP } from '@gsap/react'
 import { SplitText } from 'gsap/SplitText'
 import Header from '../components/Header'
 import SiteFooter from '../components/SiteFooter'
-import SpotlightCursor from '../components/SpotlightCursor'
 import AboutStory from '../components/AboutStory'
 import { F } from '../components/caseTokens'
 import homeBg from '../assets/images/home-bg.webp'
@@ -75,7 +74,6 @@ export default function About() {
       <div style={{ position: 'fixed', inset: 0, pointerEvents: 'none', backgroundImage: `url(${homeBg})`, backgroundSize: 'cover', backgroundPosition: 'center', opacity: 0.55, filter: 'brightness(1.3)' }} />
       <div style={{ position: 'fixed', inset: 0, pointerEvents: 'none', background: 'rgba(2,4,12,0.82)' }} />
       <div style={{ position: 'relative' }}>
-      <SpotlightCursor />
       <Header />
 
       <AboutStory photos={PHOTOS} />

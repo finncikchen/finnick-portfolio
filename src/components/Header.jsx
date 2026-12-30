@@ -176,13 +176,13 @@ export default function Header({ minimal = false, darkLogo = false, logoColor })
         fontFamily: SANS, fontSize: '13px', fontWeight: 400, letterSpacing: '0.04em',
         color: darkLogo ? 'rgba(0,0,0,0.5)' : 'rgba(255,255,255,0.5)',
       }}>
-        {!minimal && [{ label: 'Work', to: '/' }, { label: 'About', to: '/about' }].map(item => (
-          <Link key={item.label} to={item.to}
-            style={{ color: 'inherit', textDecoration: 'none', transition: 'color 0.2s' }}
-            onMouseEnter={e => e.currentTarget.style.color = darkLogo ? 'rgba(0,0,0,0.9)' : 'rgba(255,255,255,0.9)'}
-            onMouseLeave={e => e.currentTarget.style.color = darkLogo ? 'rgba(0,0,0,0.5)' : 'rgba(255,255,255,0.5)'}
-          >{item.label}</Link>
-        ))}
+        {!minimal && (
+          <div className="site-tabs">
+            {[{ label: 'Work', to: '/' }, { label: 'About', to: '/about' }].map(item => (
+              <Link key={item.label} to={item.to} aria-current={pathname === item.to ? 'page' : undefined}>{item.label}</Link>
+            ))}
+          </div>
+        )}
 
         <CaseNav />
 
