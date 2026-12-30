@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
 import PhotoBooth3D from './PhotoBooth3D'
 import ChiliBurst from './ChiliBurst'
 import mountain from '../assets/images/about/icon3d-mountain.webp'
@@ -19,11 +18,11 @@ const REELS = {
 }
 const CUT_MS = 340
 
-// The words sit beside the photo booth. A keyword is { t, to } for a case study,
-// or { t, icon } for words that carry a small 3D object, which turns around on hover.
+// The words sit beside the photo booth. { t, icon } is for words that carry
+// a small 3D object, which turns around on hover.
 const TEXT = [
   ["I'm a product designer who loves figuring out how things work, and imagining how they could be better."],
-  ["I've worked with teams at ", { t: 'Cisco', to: '/work/cisco' }, ', ', { t: 'ByteDance', to: '/work/bytedance' }, ', ', { t: 'Bosch', to: '/work/bosch' }, ", and T-Mobile. Now I'm studying HCI at the University of Washington."],
+  ["I've worked with teams at Cisco, ByteDance, Bosch, and T-Mobile. Now I'm studying HCI at the University of Washington."],
   ['I enjoy playing with 3D, and using code to build things I wish existed.'],
   ['Outside of work, I ', { t: 'hike', icon: 'mountain' }, ' around the Pacific Northwest and take ', { t: 'photos', icon: 'camera' }, " of everything. I'm also a huge ", { t: 'foodie', icon: 'hotpot' }, '.'],
   ['I grew up in Chengdu, so I like my interfaces clean and my food ', { t: 'aggressively spicy', icon: 'chili' }, '.'],
@@ -75,24 +74,21 @@ export default function AboutStory({ photos }) {
   let icons = 0
   const piece = (part, i) => {
     if (typeof part === 'string') return <span key={i}>{words(part)}</span>
-    if (part.icon) {
-      const all = part.t.split(' '), last = all.pop()
-      const turn = icons++
-      return (
-        <span key={i} className={`ab-thing ab-thing--${part.icon}`} {...(REELS[part.icon] && {
-          role: 'button', tabIndex: 0, 'aria-label': `${part.t}, show photos`, 'aria-expanded': open === part.icon,
-          onPointerEnter: (e) => { if (e.pointerType === 'mouse') show(part.icon, e.currentTarget) },
-          onPointerLeave: (e) => { if (e.pointerType === 'mouse') setOpen(null) },
-          onPointerUp: (e) => { if (e.pointerType !== 'mouse') { if (open === part.icon) setOpen(null); else show(part.icon, e.currentTarget) } },
-          onKeyDown: (e) => { if (e.key === 'Escape') setOpen(null); else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (open) setOpen(null); else show(part.icon, e.currentTarget) } },
-          onBlur: () => setOpen(null),
-        })}>
-          {all.length > 0 && <>{words(all.join(' '))}{' '}</>}
-          <span className="ab-whole">{words(last)}<span className="ab-icon" aria-hidden="true" style={{ '--n': turn }}>{part.icon === 'chili' ? <ChiliBurst src={ICONS.chili} /> : <i style={{ backgroundImage: `url(${ICONS[part.icon]})` }} />}</span></span>
-        </span>
-      )
-    }
-    return <Link key={i} to={part.to} className="ab-key">{part.t}</Link>
+    const all = part.t.split(' '), last = all.pop()
+    const turn = icons++
+    return (
+      <span key={i} className={`ab-thing ab-thing--${part.icon}`} {...(REELS[part.icon] && {
+        role: 'button', tabIndex: 0, 'aria-label': `${part.t}, show photos`, 'aria-expanded': open === part.icon,
+        onPointerEnter: (e) => { if (e.pointerType === 'mouse') show(part.icon, e.currentTarget) },
+        onPointerLeave: (e) => { if (e.pointerType === 'mouse') setOpen(null) },
+        onPointerUp: (e) => { if (e.pointerType !== 'mouse') { if (open === part.icon) setOpen(null); else show(part.icon, e.currentTarget) } },
+        onKeyDown: (e) => { if (e.key === 'Escape') setOpen(null); else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (open) setOpen(null); else show(part.icon, e.currentTarget) } },
+        onBlur: () => setOpen(null),
+      })}>
+        {all.length > 0 && <>{words(all.join(' '))}{' '}</>}
+        <span className="ab-whole">{words(last)}<span className="ab-icon" aria-hidden="true" style={{ '--n': turn }}>{part.icon === 'chili' ? <ChiliBurst src={ICONS.chili} /> : <i style={{ backgroundImage: `url(${ICONS[part.icon]})` }} />}</span></span>
+      </span>
+    )
   }
 
   return (
@@ -108,9 +104,6 @@ export default function AboutStory({ photos }) {
         .ab-press:focus-visible { outline: 2px solid #fff; outline-offset: 2px }
         .ab-whole { white-space: nowrap }
         .ab-w { opacity: 0.86; transition: opacity 0.6s ease }
-        .ab-key { display: inline; font: inherit; letter-spacing: inherit; color: #fff; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; text-decoration-color: rgba(237,240,247,0.35); transition: text-decoration-color 0.2s }
-        .ab-key:hover, .ab-key:focus-visible { text-decoration-color: #fff }
-        .ab-key:focus-visible { outline: 2px solid #aab4ff; outline-offset: 4px; border-radius: 4px }
         .ab-icon { display: inline-block; width: 1.46em; height: 1.46em; margin: -0.42em 0 -0.42em 0.14em; vertical-align: 0.08em; animation: ab-pop 0.6s cubic-bezier(0.34, 1.5, 0.64, 1) calc(0.5s + var(--n) * 0.14s) backwards; transition: scale 0.35s cubic-bezier(0.34, 1.5, 0.64, 1) }
         .ab-icon i { display: block; width: 100%; height: 100%; background-size: 3200% 100% }
         .ab-thing:not(.ab-thing--chili):hover .ab-icon { scale: 1.35 }
