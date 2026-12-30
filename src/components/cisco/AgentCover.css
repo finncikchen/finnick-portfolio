@@ -1,0 +1,76 @@
+.ac {
+  --ac-settle: cubic-bezier(0.16, 1, 0.3, 1);
+  --ac-morph: cubic-bezier(0.6, 0, 0.1, 1);
+  --ac-soft: cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+.ac .ac-scene { position: absolute; inset: 0; overflow: hidden; background: #04050a; perspective: 1000px; -webkit-font-smoothing: antialiased; font-size: 14px; line-height: 20px; color: #15181c; }
+.ac svg { flex: none; }
+
+/* The camera: it finds the card at an angle and turns to face it as the insight arrives */
+.ac .ac-cam { position: absolute; left: 50%; top: 50%; width: 880px; height: 560px; margin: -280px 0 0 -440px; transition: transform 1s var(--ac-morph); }
+.ac [data-face='load'] .ac-cam { transform: rotateX(8deg) rotateY(-12deg) scale(1.04); transition: transform 1.6s var(--ac-settle); }
+.ac [data-face='ready'] .ac-cam, .ac [data-face='run'] .ac-cam { transform: scale(1.16); transition: transform 1.6s var(--ac-settle); }
+.ac [data-face='done'] .ac-cam { transform: scale(1.12); transition: transform 1.8s var(--ac-soft); }
+.ac .ac-light { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+.ac .ac-logo { position: absolute; left: 50%; top: 50%; width: 152px; height: 96px; margin: -48px 0 0 -76px; background: url(/cisco-ui/cisco-logo.svg) center / contain no-repeat; opacity: 0; filter: blur(8px); transform: scale(0.94); transition: opacity 0.35s var(--ac-soft), filter 0.4s var(--ac-soft), transform 0.5s var(--ac-soft); }
+.ac [data-face='rest'] .ac-logo { opacity: 1; filter: none; transform: none; transition: opacity 0.8s var(--ac-soft) 0.45s, filter 0.8s var(--ac-soft) 0.45s, transform 1.2s var(--ac-settle) 0.45s; }
+
+/* The assistant's mark: beside its name first, then in its place on the card */
+.ac .ac-orb { position: absolute; left: 50%; top: 50%; width: 72px; height: 72px; margin: -36px 0 0 -36px; opacity: 0; transform: translate(-206px, -53px) scale(0.42); transition: opacity 0.1s linear; }
+.ac .ac-orb i { position: absolute; inset: 0; opacity: 0; }
+.ac [data-face='rest'] .ac-orb { transform: scale(1.3); }
+.ac [data-face='hello'] .ac-orb { opacity: 1; transform: translateX(-104px); transition: opacity 0.1s linear, transform 0.9s var(--ac-morph) 0.5s; }
+.ac [data-face='load'] .ac-orb { opacity: 1; transition: transform 0.8s var(--ac-morph); }
+.ac [data-face='run'] .ac-orb { opacity: 1; transition: opacity 0.2s var(--ac-soft); }
+.ac .ac-name { position: absolute; left: 380px; top: 50%; transform: translateY(-50%); white-space: nowrap; font-size: 39px; line-height: 1.2; font-weight: 400; letter-spacing: -0.03em; color: #f4f7ff; opacity: 0; transition: opacity 0.14s linear; }
+.ac .ac-name[data-on] { opacity: 1; --late: 1s; --step: 110ms; }
+
+/* The card. Its plate is sized by the light, so the two always share an edge */
+.ac .ac-plate { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); overflow: hidden; background: linear-gradient(126.47deg, #e6effa 0, #f6fafd 20%, #fdfdfe 36%); opacity: 0; transition: opacity 0.12s linear 0.26s; }
+.ac .ac-plate::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(163, 198, 236, 0.35); }
+.ac .ac-scene:not([data-face='rest'], [data-face='hello']) .ac-plate { opacity: 1; transition: opacity 0.09s linear; }
+.ac .ac-card { position: absolute; left: 50%; top: 50%; width: 480px; height: 156px; margin: -78px 0 0 -240px; }
+.ac .ac-field { position: absolute; left: 0; top: 0; width: 230px; height: 150px; border-radius: 12px 0 0 0; background: radial-gradient(circle, #9fbbdc 0.8px, transparent 1.15px) 3px 1px / 12.5px 12.5px; -webkit-mask: radial-gradient(ellipse 100% 100% at 0 0, #000, rgba(0, 0, 0, 0.4) 45%, transparent 90%); mask: radial-gradient(ellipse 100% 100% at 0 0, #000, rgba(0, 0, 0, 0.4) 45%, transparent 90%); opacity: 0; transition: opacity 0.5s var(--ac-soft); }
+.ac [data-face='ready'] .ac-field { opacity: 0.75; }
+
+.ac .ac-face { position: absolute; inset: 0; padding: 15px 24px; opacity: 0; transition: opacity 0.16s var(--ac-soft); }
+.ac [data-face='rest'] .ac-face { transition: opacity 0.07s linear; }
+.ac .ac-face[data-on] { opacity: 1; transition: opacity 0.24s var(--ac-soft) 0.06s; }
+.ac .ac-load[data-on] { transition: opacity 0.4s var(--ac-soft) 0.38s; }
+
+/* Loading: bars with blue passing over them */
+.ac .ac-bar { position: absolute; height: 8px; overflow: hidden; border-radius: 4px; background: #ebeef3; }
+.ac .ac-bar b { position: absolute; inset: 0; background: linear-gradient(90deg, transparent 5%, #c1d9fe 50%, transparent 95%); transform: translateX(-100%); animation: ac-sheen 1.7s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+.ac .ac-bar + .ac-bar b { animation-delay: 0.14s; }
+.ac .ac-bar + .ac-bar + .ac-bar b { animation-delay: 0.28s; }
+@keyframes ac-sheen { to { transform: translateX(100%); } }
+
+/* Words come up out of a blur, one after another */
+.ac .ac-word { display: inline-block; white-space: pre; opacity: 0; filter: blur(6px); }
+.ac [data-on] .ac-word { opacity: 1; filter: none; transition: opacity 0.4s var(--ac-soft), filter 0.55s var(--ac-soft); transition-delay: calc(var(--i) * var(--step, 34ms) + var(--late, 0.1s)); }
+
+.ac .ac-alert { position: absolute; left: 23px; top: 16px; display: inline-grid; place-items: center; width: 18px; height: 18px; color: #cc2d37; transform: scale(0.5); transition: transform 0.2s var(--ac-soft); }
+.ac [data-on] .ac-alert { transform: none; transition: transform 0.5s cubic-bezier(0.3, 1.4, 0.5, 1); }
+.ac .ac-alert > svg { grid-area: 1 / 1; }
+.ac .ac-alert > svg + svg { color: #fff; }
+.ac .ac-title { padding-left: 28px; font-feature-settings: 'tnum'; font-size: 17.5px; font-weight: 600; letter-spacing: 0.02em; white-space: nowrap; }
+.ac .ac-desc { margin-top: 9px; font-size: 13.5px; font-feature-settings: 'tnum'; color: #555b64; }
+
+.ac .ac-btns { position: absolute; left: 24px; right: 24px; bottom: 15px; display: flex; gap: 14px; }
+.ac .ac-btn { flex: 1; height: 32px; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 6px; font-size: 12.5px; font-weight: 600; white-space: nowrap; color: #2a66c8; background: #dfecfe; opacity: 0; }
+.ac [data-on] .ac-btn { opacity: 1; transition: opacity 0.5s var(--ac-soft) 0.75s, background 0.16s var(--ac-soft), transform 0.14s var(--ac-soft); }
+.ac [data-on] .ac-btn[data-hover] { background: #cde1ff; }
+.ac [data-on] .ac-btn[data-pressed] { transform: scale(0.965); }
+.ac [data-on] .ac-btn--quiet { transition-delay: 0.85s; }
+.ac .ac-btn--quiet { color: #a0a4aa; background: #eff0f3; }
+
+.ac .ac-done { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; font-weight: 500; }
+.ac .ac-check { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: #1a8cff; transform: scale(0.4); }
+.ac .ac-done[data-on] .ac-check { transform: none; transition: transform 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) 0.05s; }
+.ac .ac-check path { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.ac .ac-done[data-on] .ac-check path { stroke-dashoffset: 0; transition: stroke-dashoffset 0.4s cubic-bezier(0.5, 0, 0.2, 1) 0.1s; }
+
+.ac .ac-scene:not([data-live]) * { animation-play-state: paused; }
+.ac .ss-cursor { transition: opacity 0.22s var(--ac-soft); }
+.ac:not(:has(.ac-scene[data-hand])) .ss-cursor { opacity: 0; }
