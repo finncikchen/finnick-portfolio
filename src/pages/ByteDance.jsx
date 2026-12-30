@@ -29,8 +29,6 @@ import fbRobot         from '../assets/images/bytedance/fb/robot.webp'
 import fbJason         from '../assets/images/bytedance/fb/jason.webp'
 import lifeOffice      from '../assets/images/bytedance/life/office.webp'
 import lifeCity        from '../assets/images/bytedance/life/city.webp'
-import lifeLunch       from '../assets/images/bytedance/life/lunch.webp'
-import lifeBadge       from '../assets/images/bytedance/life/badge.webp'
 import imgWarehouse    from '../assets/images/bytedance/warehouse-robot.webp'
 import imgRmsDiagram   from '../assets/images/bytedance/rms-diagram.webp'
 import imgLucas        from '../assets/images/bytedance/assets/persona-lucas.png'
@@ -578,10 +576,8 @@ export default function ByteDance() {
         <ChapterHead eyebrow="Reflection" title="What RMS taught me" sub="about designing internal tools." />
         <div style={WIDE}>
           <div className="bd-life" style={{ display: 'grid', gap: 12, marginBottom: 12 }}>
-            {[[lifeOffice, 'Finnick at the ByteDance office', 'wide'], [lifeCity, 'View from the ByteDance office'], [lifeLunch, 'Lunch with a view at ByteDance'], [lifeBadge, 'ByteDance employee badge']].map(([src, alt, cls]) => (
-              <div key={alt} className={cls} style={{ position: 'relative', borderRadius: 20, overflow: 'hidden', minHeight: 240 }}>
-                <img src={src} alt={alt} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
-              </div>
+            {[[lifeOffice, 'Finnick at the ByteDance office'], [lifeCity, 'View from the ByteDance office']].map(([src, alt]) => (
+              <img key={alt} src={src} alt={alt} style={{ display: 'block', width: '100%', height: '100%', minWidth: 0, borderRadius: 20, objectFit: 'cover' }} />
             ))}
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '32px 48px', marginTop: 24 }}>
@@ -597,7 +593,8 @@ export default function ByteDance() {
               </div>
             ))}
           </div>
-          <style>{'.bd-life{grid-template-columns:1fr 1fr 1fr}.bd-life .wide{grid-column:span 3;min-height:300px}@media(min-width:900px){.bd-life{grid-template-columns:2fr 1fr 1fr 1fr;grid-auto-rows:380px}.bd-life .wide{grid-column:auto}}'}</style>
+          {/* side by side the columns follow the photos' own shapes (4:3 and 3:4), so neither is cropped */}
+          <style>{'.bd-life img{aspect-ratio:4/3}@media(min-width:640px){.bd-life{grid-template-columns:16fr 9fr}.bd-life img{aspect-ratio:auto}.bd-life img:first-child{aspect-ratio:4/3}.bd-life img:last-child{height:0!important;min-height:100%}}'}</style>
         </div>
       </section>
 
