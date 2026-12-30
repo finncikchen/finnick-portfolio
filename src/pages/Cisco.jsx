@@ -841,9 +841,9 @@ export default function Cisco() {
             <div className="val-hero" style={{ ...VAL_CARD, position: 'relative', isolation: 'isolate', overflow: 'hidden', boxShadow: 'none', color: '#fff', backgroundColor: '#16233a' }}>
               <div aria-hidden style={{ position: 'absolute', inset: 0, zIndex: -1, backgroundImage: 'url(/cisco-ui/wash-deep.webp)', backgroundSize: 'cover', backgroundPosition: 'center bottom', filter: 'saturate(0.8)' }} />
               <div aria-hidden style={{ position: 'absolute', inset: 0, zIndex: -1, opacity: 0.35, mixBlendMode: 'overlay', backgroundImage: NOISE }} />
-              <p style={{ ...VAL_NUM, fontSize: 'clamp(56px, min(6.6vw, 13vh), 104px)', color: '#fff' }}><CountUp to={58} suffix="%" /></p>
+              <p style={{ ...VAL_NUM, fontSize: 'clamp(56px, min(6.6vw, 13vh), 104px)', color: '#fff' }}><CountUp to={35} suffix="%" /></p>
               <div>
-                <p style={{ fontFamily: F, fontSize: 18, fontWeight: 500, letterSpacing: '-0.01em', margin: '0 0 6px' }}>faster task completion</p>
+                <p style={{ fontFamily: F, fontSize: 18, fontWeight: 500, letterSpacing: '-0.01em', margin: '0 0 6px' }}>triage time reduction</p>
                 <p style={{ fontFamily: F, fontSize: 14, color: 'rgba(255,255,255,0.72)', margin: 0 }}>Across 5 comparative usability tests</p>
               </div>
             </div>
