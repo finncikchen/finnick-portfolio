@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { answer } from './sound'
 
 const FRAMES = 32, CELL = 128 // the sprite is one full turn, 32 frames of 128px
 const BOX = 300 // canvas size around the chili, in px
@@ -25,6 +26,7 @@ export default function ChiliBurst({ src }) {
       el.style.transform = `translate(${x}px, ${y}px) rotate(${tilt}deg) scale(${scale})`
     }
     const burst = () => {
+      answer('burst')
       const size = el.offsetWidth, frame = Math.floor(turn * FRAMES) % FRAMES, n = 4, cut = CELL / n, w = (size * 1.95) / n
       bits = []
       // pieces of the chili itself, thrown out from where they were

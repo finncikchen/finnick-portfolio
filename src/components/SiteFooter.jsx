@@ -1,10 +1,9 @@
 import { useRef } from 'react'
 import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { SplitText } from 'gsap/SplitText'
 
-gsap.registerPlugin(useGSAP, ScrollTrigger, SplitText)
+gsap.registerPlugin(useGSAP, SplitText)
 
 const FONT = '"Manrope", "Inter", sans-serif'
 
@@ -24,14 +23,19 @@ const CSS = `
 @media(max-width:560px){.site-foot{flex-direction:column-reverse;justify-content:center}}
 `
 
-// The closing line lights up word by word as the page reaches its end.
+// The closing line lights up word by word once it is in view, and stays lit. It runs on time, not on
+// scroll distance: tied to the last pixel of the page, a small change in height left the end dark.
 export default function SiteFooter() {
   const footerRef = useRef(null)
 
   useGSAP(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const lit = SplitText.create(footerRef.current.querySelector('p'), { type: 'words' })
-    gsap.fromTo(lit.words, { opacity: 0.16 }, { opacity: 1, ease: 'none', stagger: 0.5, scrollTrigger: { trigger: footerRef.current, start: 'top 95%', end: 'bottom bottom', scrub: 0.4 } })
+    const line = footerRef.current.querySelector('p')
+    const { words } = SplitText.create(line, { type: 'words' })
+    words.forEach((w, i) => { w.style.opacity = 0.16; w.style.transition = `opacity 0.7s ease-out ${i * 0.16}s` })
+    const seen = new IntersectionObserver(([e]) => { if (e.isIntersecting) { words.forEach((w) => { w.style.opacity = 1 }); seen.disconnect() } }, { threshold: 1, rootMargin: '0px 0px -8% 0px' })
+    seen.observe(line)
+    return () => seen.disconnect()
   }, { scope: footerRef })
 
   return (

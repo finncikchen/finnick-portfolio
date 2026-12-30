@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { MODEL_URL } from '../three/modelUrl'
+import { answer, play } from './sound'
 
 // The photo booth in real 3D, lit like the homepage room: press the button, count down, flash, and a strip prints.
 const CENTER = [-0.85, 3.85], VIEW_HEIGHT = 8.5
@@ -44,13 +45,13 @@ export default function PhotoBooth3D({ photos }) {
 
       const say = (text) => booth.drawStatus(text)
       // the curtain stays shut until the strip is on its way out, then he is revealed and waves
-      const print = (tl) => tl
+      const print = (tl, sound) => tl
         .addLabel('print')
-        .call(() => { printing = true })
+        .call(() => { printing = true; sound('print', EJECT) })
         .fromTo(S, { printed: 0 }, { printed: 1, duration: EJECT, ease: 'power2.inOut' })
         .to(booth.covers, { opacity: 0, duration: 1.8, ease: 'sine.out', stagger: 0.4 }, '>-0.5')
         .call(() => { printing = false; busy = false; say('Press') }, null, '-=1.6')
-        .to(S, { curtain: CURTAIN_OPEN, duration: 0.8, ease: 'power2.inOut' }, 'print+=1')
+        .to(S, { curtain: CURTAIN_OPEN, duration: 0.8, ease: 'power2.inOut', onStart: () => sound('curtain') }, 'print+=1')
         .to(S, { swing: 0, duration: 0.5 }, 'print+=1')
         .call(() => { if (greeted) wave(); else { opened = true; greet() } }, null, 'print+=1.5')
       // he sits facing the visitor with his hands on his knees, looks towards the pointer, and waves once the curtain is open
@@ -110,6 +111,7 @@ export default function PhotoBooth3D({ photos }) {
       const snap = () => {
         if (busy) return
         busy = true
+        answer('press'); answer('curtain')
         run?.kill()
         run = gsap.timeline()
           .to(S, { down: 1, duration: 0.08 }).to(S, { down: 0, duration: 0.3, ease: 'back.out(3)' })
@@ -117,12 +119,12 @@ export default function PhotoBooth3D({ photos }) {
           .to(S, { swing: 1, duration: 0.5 }, 0.2)
           .to(booth.covers, { opacity: 1, duration: 0.25 }, 0)
           .to(S, { printed: 0, duration: 0.3, ease: 'power2.in' }, 0)
-        ;['3…', '2…', '1…'].forEach((n, i) => run.call(say, [n], 0.15 + i * 0.65))
+        ;['3…', '2…', '1…'].forEach((n, i) => run.call(() => { say(n); answer('count') }, null, 0.15 + i * 0.65))
         run.call(say, ['Smile!'], 0.15 + 3 * 0.65)
-          .to(S, { flash: 1, duration: 0.06 }, 2.1)
+          .to(S, { flash: 1, duration: 0.06, onStart: () => answer('shutter') }, 2.1)
           .to(S, { flash: 0, duration: 0.7, ease: 'power2.out' }, 2.48)
           .call(say, ['Printing'], 2.55)
-        print(run)
+        print(run, answer)
       }
       press.onclick = snap
       press.onpointerenter = () => { if (!busy) hover = true }
@@ -154,6 +156,7 @@ export default function PhotoBooth3D({ photos }) {
         if (e.target.closest?.('a, button')) return
         if (nearHim(e.clientX, e.clientY)) { wave(); return }
         if (!nearLamp(e.clientX, e.clientY, 0.08)) return
+        answer('lamp')
         swing.v += 0.012 * (Math.random() < 0.5 ? -1 : 1)
         lit.on = !lit.on
         gsap.killTweensOf(lit, 'level')
@@ -207,7 +210,7 @@ export default function PhotoBooth3D({ photos }) {
         if (!visible || started) return
         started = true
         if (reduce) { S.printed = 1; S.curtain = CURTAIN_OPEN; S.swing = 0; booth.covers.forEach((m) => { m.opacity = 0 }); busy = false; return }
-        run = gsap.timeline({ delay: 0.5 }); say('Printing'); print(run)
+        run = gsap.timeline({ delay: 0.5 }); say('Printing'); print(run, play) // nobody pressed for this one, so only with sound switched on
       })
       io.observe(wrap)
       document.fonts?.load('600 76px Manrope').then(() => { if (!dead) { booth.drawSign(); say('Press') } })
