@@ -20,6 +20,7 @@ import thumbFlowerStar from '../assets/images/thumb-flower-star.png'
 import Cover from '../components/HomeCovers'
 import thumbColorDiary from '../assets/images/thumb-colordiary.webp'
 import ProjectCursor from '../components/ProjectCursor'
+import { play } from '../components/sound'
 // Cisco thumbnail not yet available — card uses gradient placeholder
 
 gsap.registerPlugin(useGSAP, ScrollTrigger, SplitText)
@@ -309,7 +310,7 @@ function ProjectCard({ project: p }) {
       {...wrapperProps}
       className="home-card"
       data-project={p.id}
-      onMouseEnter={() => setHovered(true)}
+      onMouseEnter={() => { setHovered(true); play('key', PROJECTS.indexOf(p)) }}
       onMouseLeave={() => setHovered(false)}
       style={{ display: 'block', textDecoration: 'none' }}
     >

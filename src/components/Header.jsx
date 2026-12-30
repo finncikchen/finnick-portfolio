@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { CASE_ORDER } from './CaseKit'
 import useBackdropTone from './useBackdropTone'
+import SoundSwitch from './SoundSwitch'
 import logo from '../assets/images/logo.svg'
 import avatar from '../assets/images/avatar-face.webp'
 
@@ -188,6 +189,7 @@ export default function Header({ minimal = false, darkLogo = false, logoColor })
 
         {/* Contact me */}
         <div ref={dropRef} className="glass contact-pill" data-tone={tone} data-open={open} style={{ position: 'fixed', top: 22, right: 'clamp(16px, 4vw, 52px)', zIndex: 100, borderRadius: 999, padding: 3 }}>
+          {pathname === '/' && <SoundSwitch until=".home-work" />}
           <button className="contact-button" aria-label="Contact me" aria-expanded={open} onClick={() => setOpen(v => !v)} style={{
             display: 'flex', alignItems: 'center', gap: 8,
             background: 'transparent', border: 0,

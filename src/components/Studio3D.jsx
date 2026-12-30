@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { MODEL_URL } from '../three/modelUrl'
+import { play, setRain } from './sound'
 
 // Homepage opening in real 3D: a room lit by its pendant lamp.
 // Finnick works, stops for a sip of coffee, and it rains at the real Seattle hour.
@@ -40,6 +41,7 @@ const ROOM_FADE = 'radial-gradient(ellipse 50% 50% at 50% 50%,#000 50%,rgba(0,0,
 const BLEED = 1.24
 const RETRIES = 2
 // what the window says he is doing; pointing at a company in the headline brings up his work there
+const RAIN = 0.35 // loudness of the rain with the window in full view
 const IDLE_STATUS = 'Vibe coding...'
 const COMPANY_STATUS = { cisco: 'Taming servers...', bytedance: 'Herding robots...', bosch: 'Chasing invoices...' }
 
@@ -224,6 +226,7 @@ export default function Studio3D() {
       })
       // a tug on the lamp: it swings, and the light stutters before it settles
       const pull = () => {
+        play('lamp')
         swing.v += 0.012 * (Math.random() < 0.5 ? -1 : 1)
         lit.on = !lit.on
         gsap.killTweensOf(lit, 'level')
@@ -232,6 +235,16 @@ export default function Studio3D() {
         else gsap.timeline().to(lit, { level: 0.25, duration: 0.05 }).to(lit, { level: 0.6, duration: 0.05 }).to(lit, { level: 0, duration: 0.18, ease: 'power2.in' })
       }
       if (!reduce) { window.addEventListener('pointermove', onPointer, { passive: true }); window.addEventListener('click', onClick) }
+      // the sound of him typing follows the swell of his hands, leaving some phrases out while he thinks,
+      // and stops with them
+      let nextKey = 0, typing = 0
+      const keys = (t, loud) => {
+        const beat = t * 2.3 / Math.PI
+        if (t < nextKey || Math.abs(Math.sin(t * 2.3)) < 0.35 || hash(Math.floor(beat)) < 0.35) return
+        if (typing < 0.6 || loud < 0.1) return
+        nextKey = t + 0.085 + Math.random() ** 2 * 0.16
+        play('type', loud)
+      }
       let posedAt = 0
       const pose = (t = 0) => {
         // easing by elapsed time, so he moves the same on a 60 and a 120 Hz screen
@@ -251,8 +264,11 @@ export default function Studio3D() {
         face.eyes(eye.x, eye.y, 1 + P.wide * 0.3 + hot.him * 0.1)
         const shut = Math.max(P.blink, P.wink)
         lids.forEach(({ lid, lash, h }) => { lid.visible = shut > 0.02; lash.visible = shut > 0.6; lid.scale.y = h * Math.max(0.05, shut) * (1 + P.wide * 0.3) })
+        // he types only with his eyes on the screen and his hands free: not while he follows the pointer, reaches, sips, waves or looks at the lamp
+        const onScreen = bored && Math.abs(gaze.x) < 0.06 && Math.max(P.react, P.still, P.look, P.tilt, P.reach, P.wave, topic.k) < 0.05
+        typing += (onScreen - typing) * near60(onScreen ? 0.06 : 0.2)
         const sway = reduce ? 0 : 1, away = 1 - Math.min(1, P.wave * 4)
-        const tap = Math.sin(t * 9) * Math.sin(t * 2.3) * 0.05 * sway * (1 - P.still)
+        const tap = Math.sin(t * 9) * Math.sin(t * 2.3) * 0.05 * sway * typing
         carry.getPoint(P.lift, base)
         const heldG = home.g.clone().lerp(lips.g, P.lift).normalize(), heldU = home.u.clone().lerp(lips.u, P.tilt * 0.65 + P.lift * 0.35).normalize()
         const g = type.g.clone().lerp(heldG, P.reach).normalize(), u = type.u.clone().lerp(heldU, P.reach).normalize()
@@ -308,7 +324,7 @@ export default function Studio3D() {
           .to(P, { tilt: 0, duration: 0.65, ease })
           .to(P, { lift: 0, duration: 1.45, ease: 'power2.inOut' }, '<0.1')
           .to(P, { look: 0.7, duration: 0.8, ease }, '<0.2')
-          .set(P, { carry: 0 }, '>0.08')
+          .set(P, { carry: 0, onComplete: () => { if (visible) play('cup') } }, '>0.08')
           .to(P, { reach: 0, duration: 1.1, ease: 'power2.inOut' }, '+=0.06')
           .to(P, { steam: 1, duration: 0.8, ease }, '<')
           .to(P, { look: 0, duration: 0.8, ease }, '<')
@@ -322,7 +338,7 @@ export default function Studio3D() {
       const draw = () => {
         const t = performance.now() / 1000
         const exit = parseFloat(wrap.style.getPropertyValue('--exit')) || 0, level = lit.level * (1 - exit * 0.85)
-        if (exit !== lastExit) { lastExit = exit; camera.zoom = (1 + exit * 0.55) / BLEED; camera.updateProjectionMatrix() }
+        if (exit !== lastExit) { lastExit = exit; setRain(RAIN * (1 - exit)); camera.zoom = (1 + exit * 0.55) / BLEED; camera.updateProjectionMatrix() }
         if (!reduce) {
           look.x += (look.tx - look.x) * 0.05; look.y += (look.ty - look.y) * 0.05
           camera.position.x = CENTER[0] + look.x * 0.9; camera.position.y = CENTER[1] + 0.6 - look.y * 0.5
@@ -337,6 +353,7 @@ export default function Studio3D() {
         screen.intensity = 2.2 + (1 - level) * 1.8; rim.intensity = 0.7 + (1 - level) * 0.5
         glass.material.emissiveIntensity = 0.24 + (1 - level) * 0.1
         pose(t); rain(t); if (!reduce) {
+          keys(t, 1 - exit)
           brush.v += -brush.x * 0.035; brush.v *= 0.93; brush.x = THREE.MathUtils.clamp(brush.x + brush.v, -0.16, 0.16)
           sway(t, brush.x)
         }
@@ -346,11 +363,12 @@ export default function Studio3D() {
       const tick = () => { if (visible) draw() }
       size(); pose()
       const ro = new ResizeObserver(() => { size(); draw() }); ro.observe(wrap)
-      const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting }); io.observe(wrap)
+      const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; setRain(visible ? RAIN * (1 - lastExit) : 0) }); io.observe(wrap)
       const clock = setInterval(refresh, 15000)
       document.fonts?.ready.then(() => { if (!dead) { refresh(); drawStatus() } })
       gsap.ticker.add(tick)
       cleanup = () => {
+        setRain(0)
         window.removeEventListener('pointermove', onPointer); window.removeEventListener('click', onClick); delete document.body.dataset.sceneHot; gsap.ticker.remove(tick); ctx.revert(); ro.disconnect(); io.disconnect(); clearInterval(clock)
         scene.traverse((o) => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose?.() })
         face.dispose(); renderer.dispose(); renderer.forceContextLoss()

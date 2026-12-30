@@ -91,6 +91,32 @@ a {
 .contact-pill[data-tone="dark"]:has(.contact-button:hover), .contact-pill[data-tone="dark"][data-open="true"] { --glow: 0.4; --edge: rgba(214,220,255,0.18); --lip: rgba(255,255,255,0.2); --text: 0.95; }
 .contact-pill[data-tone="dark"]:has(.contact-button:hover) img, .contact-pill[data-tone="dark"][data-open="true"] img { filter: none; }
 .contact-pill[data-tone="light"]:has(.contact-button:hover), .contact-pill[data-tone="light"][data-open="true"] { --glow: 0.36; }
+.contact-pill { --flood: rgba(176,188,255,0.24); }
+.sound-switch { position: absolute; top: 0; right: calc(100% + 8px); width: 40px; height: 40px; padding: 0; border: 0; border-radius: 999px; background: none; cursor: pointer; color: rgb(var(--ink) / 0.6); transition: color 0.2s ease; }
+.contact-pill[data-tone="light"] { --flood: rgba(92,108,210,0.2); }
+.sound-switch[data-gone] { pointer-events: none; }
+.sound-switch:hover, .sound-switch[data-on="true"] { color: rgb(var(--ink) / 0.95); }
+.sound-switch:focus-visible { outline: 2px solid rgba(180,210,255,0.9); outline-offset: 4px; }
+.sound-bars { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 2.5px; }
+.sound-switch i { width: 2px; height: 14px; border-radius: 2px; background: currentColor; transform: scaleY(0.2); transition: transform 0.3s ease; }
+.sound-switch[data-on="true"] i { animation: sound-bar 1.1s ease-in-out infinite alternate; }
+.sound-switch[data-on="true"] i:nth-child(2) { animation-duration: 0.8s; animation-delay: -0.5s; }
+.sound-switch[data-on="true"] i:nth-child(3) { animation-duration: 1.3s; animation-delay: -0.9s; }
+.sound-switch[data-on="true"] i:nth-child(4) { animation-duration: 0.95s; animation-delay: -0.3s; }
+@keyframes sound-bar { from { transform: scaleY(0.25); } to { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .sound-switch[data-on="true"] i { animation: none; transform: scaleY(0.7); } }
+/* one liquid surface under the switch and the pill, drawn by SoundSwitch in place of the pill's own glass */
+.liquid { position: absolute; z-index: -1; top: -12px; left: -72px; right: -12px; height: 64px; pointer-events: none; }
+.liquid > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+.liquid-blur { -webkit-backdrop-filter: blur(14px) saturate(180%) brightness(1.12); backdrop-filter: blur(14px) saturate(180%) brightness(1.12); }
+.liquid-glow { background:
+  radial-gradient(closest-side, rgba(142,158,255,0.95), rgba(142,158,255,0)) 110% 10% / 60% 150% no-repeat,
+  radial-gradient(closest-side, rgba(200,170,250,0.85), rgba(200,170,250,0)) 60% 80% / 50% 120% no-repeat,
+  radial-gradient(closest-side, rgba(160,226,232,0.8), rgba(160,226,232,0)) 25% 0% / 45% 130% no-repeat;
+  opacity: var(--glow); transition: opacity 0.35s ease; }
+.liquid-depth { filter: blur(2.5px); opacity: 0.55; }
+@media (min-width: 800px) { .contact-pill:has(> .liquid)::before, .contact-pill:has(> .liquid)::after { display: none; } }
+@media (max-width: 799px) { .sound-switch, .liquid { display: none; } } /* no room, and the sounds follow the pointer */
 @keyframes glass-drift { to { background-position: 50% -10%, 120% 4%, 100% -40%, 23% -12%; } }
 @media (prefers-reduced-motion: reduce) { .glass::after { animation: none; } }
 .fs-hero { aspect-ratio: 2160 / 1268; }
