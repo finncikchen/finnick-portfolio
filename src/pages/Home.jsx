@@ -1,7 +1,6 @@
 import { useRef, useState, useCallback, useEffect, useLayoutEffect } from 'react'
 import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
-import { Flip } from 'gsap/Flip'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { SplitText } from 'gsap/SplitText'
 import { Link } from 'react-router-dom'
@@ -23,7 +22,7 @@ import thumbColorDiary from '../assets/images/thumb-colordiary.webp'
 import ProjectCursor from '../components/ProjectCursor'
 // Cisco thumbnail not yet available — card uses gradient placeholder
 
-gsap.registerPlugin(useGSAP, Flip, ScrollTrigger, SplitText)
+gsap.registerPlugin(useGSAP, ScrollTrigger, SplitText)
 
 const DISPLAY = '"Manrope", "Inter", sans-serif'
 const SANS    = '"Manrope", "Inter", sans-serif'
@@ -34,44 +33,45 @@ const PROJECTS = [
     id: 'cisco', title: 'Cisco · Intersight',
     subtitle: 'Making AI actionable in complex infrastructure operations.',
     tags: ['Cloud Infrastructure', 'Enterprise AI'], year: '2026',
-    category: 'products', thumb: null, cover: true, objectPos: 'center center',
+    thumb: null, cover: true, objectPos: 'center center',
     gradient: 'radial-gradient(ellipse 70% 80% at 8% 10%, rgba(150,225,250,0.85) 0%, transparent 65%), radial-gradient(ellipse 60% 70% at 95% 95%, rgba(140,165,245,0.7) 0%, transparent 65%), radial-gradient(ellipse 45% 45% at 70% 25%, rgba(255,255,255,0.9) 0%, transparent 70%), linear-gradient(160deg, #e3f1fb 0%, #c9dcf5 55%, #d9e2f8 100%)',
   },
   {
     id: 'bosch', title: 'Bosch · Down Payment & Deposit Platform',
     subtitle: 'Turning manual financial clearing into one streamlined workflow.',
     tags: ['Enterprise Finance', 'Internal Platform'], year: '2025',
-    category: 'products', thumb: thumbBosch, cover: true, objectPos: 'center 30%',
+    thumb: thumbBosch, cover: true, objectPos: 'center 30%',
   },
   {
     id: 'bytedance', title: 'ByteDance · Robot Management System',
     subtitle: 'Connecting operators with fleets of autonomous robots.',
     tags: ['Robotics', 'Warehouse Logistics'], year: '2024',
-    category: 'products', thumb: thumbBytedance, cover: true, objectPos: 'center center',
+    thumb: thumbBytedance, cover: true, objectPos: 'center center',
+  },
+  {
+    id: 't-mobile', title: 'T-Mobile · Thoth',
+    tags: ['AI Assistant', 'Home Internet'], year: '2026',
+    thumb: null, cover: true,
   },
   {
     id: 'yhlo', title: 'YHLO · Lab Automation System',
     subtitle: 'Making complex lab automation safer and easier to operate.',
     tags: ['Healthcare UX', 'HMI'], year: '2024',
-    category: 'products', thumb: thumbYhlo, cover: true, objectPos: 'center center',
-  },
-  {
-    id: 'flower-star', title: 'Flower Star',
-    subtitle: 'An original mobile game designed from concept to play.',
-    tags: ['Gaming', 'Mobile App'], year: '2025',
-    category: 'products', thumb: thumbFlowerStar, cover: true, objectPos: 'center top',
+    thumb: thumbYhlo, cover: true, objectPos: 'center center',
   },
   {
     id: 'color-diary', title: 'Color Diary',
     subtitle: 'A vibe-coded cover generator reaching 80K+ views on RedNote.',
     tags: ['Creator Tools', 'Vibe Coding', '8K+ Likes & Saves'], year: '2026',
-    category: 'products', thumb: thumbColorDiary, cover: true, objectPos: 'center center',
+    thumb: thumbColorDiary, cover: true, objectPos: 'center center',
     url: 'https://colordiary.finnickchen.site/',
   },
-]
-
-const FILTERS = [
-  { key: 'all',      label: 'All' },
+  {
+    id: 'flower-star', title: 'Flower Star',
+    subtitle: 'An original mobile game designed from concept to play.',
+    tags: ['Gaming', 'Motion'], year: '2025',
+    thumb: thumbFlowerStar, cover: true, objectPos: 'center top',
+  },
 ]
 
 export default function Home() {
@@ -87,11 +87,9 @@ export default function Home() {
     gsap.set('section.home-hero', { opacity: Math.max(0, 1 - p * 2.1) })
     gsap.set('.studio-scene', { opacity: Math.max(0, 1 - Math.max(0, p - 0.34) * 2.2), '--exit': p.toFixed(3) })
   }, [])
-  const flipState = useRef(null)
   const overlayRef = useRef(null)
   const [curtainDone, setCurtainDone] = useState(false)
   const [visible, setVisible]         = useState(false)
-  const [filter, setFilter]           = useState('all')
 
   const handleMouseMove = useCallback((e) => {
     // spotlight mask position
@@ -121,28 +119,6 @@ export default function Home() {
     const t = setTimeout(() => setVisible(true), 400 + 600)
     return () => clearTimeout(t)
   }, [])
-
-  const filtered = PROJECTS.filter(p => filter === 'all' || p.category === filter)
-
-  const changeFilter = (next) => {
-    if (next === filter) return
-    flipState.current = Flip.getState(pageRef.current.querySelectorAll('.home-card'))
-    setFilter(next)
-  }
-
-  // kept cards glide to their new slots, returning ones rise in
-  useLayoutEffect(() => {
-    if (!flipState.current) return
-    const state = flipState.current
-    flipState.current = null
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    Flip.from(state, {
-      targets: pageRef.current.querySelectorAll('.home-card'),
-      duration: 0.55, ease: 'power3.inOut', stagger: 0.03,
-      onEnter: els => gsap.fromTo(els, { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.5, ease: 'power3.out', stagger: 0.05 }),
-      onComplete: () => ScrollTrigger.refresh(),
-    })
-  }, [filter])
 
   useGSAP((_, contextSafe) => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -210,14 +186,14 @@ export default function Home() {
       start: 'top 92%', once: true,
       onEnter: batch => gsap.to(batch, { autoAlpha: 1, y: 0, duration: 1.15, ease: 'power3.out', stagger: 0.09, overwrite: 'auto' }),
     })
-    // each project opens up to full width as it comes up the screen, and its title follows a beat behind
+    // each project grows to full size as it comes up the screen, and its title follows a beat behind
     gsap.utils.toArray('.home-card').forEach(card => {
-      gsap.fromTo(card.querySelector('.home-media'), { scale: 0.86 }, { scale: 1, ease: 'none', scrollTrigger: { trigger: card, start: 'top bottom', end: 'top 28%', scrub: 0.6 } })
-      gsap.fromTo(card.querySelector('.home-info'), { y: 36, autoAlpha: 0 }, { y: 0, autoAlpha: 1, ease: 'none', scrollTrigger: { trigger: card, start: 'top 85%', end: 'top 35%', scrub: 0.6 } })
+      gsap.fromTo(card.querySelector('.home-media'), { scale: 0.92 }, { scale: 1, ease: 'none', scrollTrigger: { trigger: card, start: 'top bottom', end: 'top 50%', scrub: 0.6 } })
+      gsap.fromTo(card.querySelector('.home-info'), { y: 36, autoAlpha: 0 }, { y: 0, autoAlpha: 1, ease: 'none', scrollTrigger: { trigger: card, start: 'top 85%', end: 'top 50%', scrub: 0.6 } })
     })
-    // screen one to two: the headline lifts away and the filters come up to meet the cards
+    // screen one to two: the headline lifts away and the section title comes up to meet the cards
     gsap.to('section.home-hero', { y: -120, ease: 'none', scrollTrigger: { trigger: stageRef.current, start: 'top top', end: 'bottom top', scrub: 0.5 } })
-    gsap.from('.home-filters', { autoAlpha: 0, y: 28, duration: 0.9, ease: 'power3.out', scrollTrigger: { trigger: '.home-filters', start: 'top 88%', once: true } })
+    gsap.from('.home-heading', { autoAlpha: 0, y: 28, duration: 0.9, ease: 'power3.out', scrollTrigger: { trigger: '.home-heading', start: 'top 88%', once: true } })
     // screen two to three: the cards fall back into the dark as the footer's projector opens up over them
     const footer = pageRef.current.querySelector('footer')
     gsap.fromTo('.home-grid', { scale: 1, opacity: 1, y: 0 }, { scale: 0.92, opacity: 0.18, y: -36, transformOrigin: '50% 100%', ease: 'none', scrollTrigger: { trigger: footer, start: 'top 82%', end: 'top 18%', scrub: 0.5 } })
@@ -291,23 +267,17 @@ export default function Home() {
         </div>
 
         {/* ── FILTER + GRID ── */}
-        <div style={{ maxWidth: '1120px', margin: '0 auto', padding: '0 clamp(20px, 8vw, 160px) clamp(32px, 4vw, 56px)', boxSizing: 'content-box' }}>
+        <div className="home-work">
 
-          {/* filter row */}
-          <div className="home-filters" style={{
-            display: 'flex', alignItems: 'center',
-            justifyContent: 'space-between', marginBottom: '32px',
-          }}>
-            <FilterTabs filter={filter} onChange={changeFilter} />
-            <span style={{ fontFamily: SANS, fontSize: '15px', color: 'rgba(255,255,255,0.45)' }}>
-              {filtered.length} {filtered.length === 1 ? 'item' : 'items'}
-            </span>
+          <div className="home-heading" style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 32, fontFamily: SANS }}>
+            <h2 style={{ fontWeight: 400, fontSize: 'clamp(20px, 1.7vw, 24px)', lineHeight: 1.25, letterSpacing: '-0.015em', color: '#fff', margin: 0 }}>Selected Works</h2>
+            <span style={{ fontSize: 15, color: 'rgba(255,255,255,0.6)' }}>{PROJECTS.length} items</span>
           </div>
 
-          {/* one project to a row, studio style */}
-          <style>{'.home-title-co{color:rgba(237,240,247,0.86);border-bottom:1px solid rgba(237,240,247,0.25);transition:border-color 0.2s}.home-title-co:hover{border-color:rgba(237,240,247,0.8)}.home-grid{display:grid;grid-template-columns:1fr;gap:clamp(64px,9vw,136px)}.home-card:active .home-media{scale:0.992}.home-card:focus-visible,.home-tab:focus-visible{outline:2px solid rgba(180,210,255,0.9);outline-offset:4px}.home-tab:active{scale:0.97}@media(prefers-reduced-motion:reduce){.home-card{transform:none!important;translate:none!important;filter:none!important;transition:opacity 0.2s ease!important}}'}</style>
+          {/* one project to a row, small enough that a whole one fits the screen with its title and the next one shows below */}
+          <style>{'.home-tags{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}.home-tags li{padding:5px 13px 6px;border-radius:999px;box-shadow:inset 0 0 0 1px rgba(200,208,255,0.24);color:rgba(255,255,255,0.72);font-size:13px;line-height:18px;letter-spacing:0.01em;white-space:nowrap;transition:color 0.2s ease,box-shadow 0.2s ease}.home-card:hover .home-tags li{color:#fff;box-shadow:inset 0 0 0 1px rgba(200,208,255,0.46)}.home-title-co{color:rgba(237,240,247,0.86);border-bottom:1px solid rgba(237,240,247,0.25);transition:border-color 0.2s}.home-title-co:hover{border-color:rgba(237,240,247,0.8)}.home-work{box-sizing:content-box;max-width:min(920px,max(600px,(100dvh - 250px)*16/9));margin:0 auto;padding:0 clamp(20px,8vw,160px) clamp(32px,4vw,56px)}.home-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(64px,8vw,120px)}@media(max-width:640px){.home-tags{width:100%}}@media(min-width:800px){.home-root .site-foot{max-width:none;padding-inline:clamp(20px,4vw,52px)}}.home-card:active .home-media{scale:0.992}.home-card:focus-visible{outline:2px solid rgba(180,210,255,0.9);outline-offset:4px}@media(prefers-reduced-motion:reduce){.home-card{transform:none!important;translate:none!important;filter:none!important;transition:opacity 0.2s ease!important}}'}</style>
           <div className="home-grid">
-            {filtered.map(p => (
+            {PROJECTS.map(p => (
               <ProjectCard key={p.id} project={p} />
             ))}
           </div>
@@ -369,73 +339,21 @@ function ProjectCard({ project: p }) {
 
       {/* info */}
       <div className="home-info" style={{
-        display: 'flex', alignItems: 'baseline', justifyContent: 'space-between',
-        flexWrap: 'wrap', gap: '8px 24px', padding: '22px 2px 0',
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+        flexWrap: 'wrap', gap: '12px 24px', padding: '22px 2px 0',
       }}>
         <h3 style={{
           fontFamily: SANS, fontWeight: 500,
-          fontSize: 'clamp(20px, 2vw, 26px)', lineHeight: 1.2, letterSpacing: '-0.015em',
+          fontSize: 'clamp(20px, 1.7vw, 24px)', lineHeight: 1.25, letterSpacing: '-0.015em',
           color: hovered ? '#fff' : 'rgba(255,255,255,0.88)',
           margin: 0, transition: `color 0.2s ${EASE_OUT}`,
         }}>
           {p.title}
         </h3>
-        <span style={{
-          fontFamily: SANS, fontWeight: 400, fontSize: '14px', letterSpacing: '0.01em',
-          color: hovered ? 'rgba(255,255,255,0.72)' : 'rgba(255,255,255,0.46)',
-          transition: `color 0.2s ${EASE_OUT}`,
-        }}>
-          {p.tags.join('  ·  ')}
-        </span>
+        <ul className="home-tags" style={{ fontFamily: SANS }}>
+          {p.tags.map(tag => <li key={tag}>{tag}</li>)}
+        </ul>
       </div>
     </Wrapper>
   )
 }
-
-/* ── Filter tabs ──────────────────────────────────────────── */
-
-function FilterTabs({ filter, onChange }) {
-  const refs   = useRef({})
-  const barRef = useRef(null)
-  const [pill, setPill] = useState(null)
-
-  useEffect(() => {
-    const el = refs.current[filter]
-    if (el && barRef.current) {
-      const br = barRef.current.getBoundingClientRect()
-      const er = el.getBoundingClientRect()
-      setPill(prev => ({ left: er.left - br.left, width: er.width, moved: !!prev }))
-    }
-  }, [filter])
-
-  return (
-    <div ref={barRef} style={{ position: 'relative', display: 'flex', gap: '24px', paddingBottom: 8 }}>
-      {/* sliding underline under the active tab */}
-      <div style={{
-        position: 'absolute', bottom: 0, left: 0, width: 1, height: 2, background: '#fff',
-        transformOrigin: 'left',
-        transform: pill ? `translateX(${pill.left}px) scaleX(${pill.width})` : 'scaleX(0)',
-        transition: pill?.moved ? 'transform 0.25s cubic-bezier(0.77,0,0.175,1)' : 'none',
-        pointerEvents: 'none',
-      }} />
-      {FILTERS.map(f => (
-        <button key={f.key}
-          className="home-tab"
-          ref={el => { refs.current[f.key] = el }}
-          onClick={() => onChange(f.key)}
-          onMouseEnter={e => { if (filter !== f.key) e.currentTarget.style.color = 'rgba(255,255,255,0.8)' }}
-          onMouseLeave={e => { if (filter !== f.key) e.currentTarget.style.color = 'rgba(255,255,255,0.45)' }}
-          style={{
-            fontFamily: SANS, fontWeight: 400, fontSize: '18px', letterSpacing: '-0.01em',
-            color: filter === f.key ? '#fff' : 'rgba(255,255,255,0.45)',
-            background: 'transparent', border: 'none', padding: 0,
-            cursor: 'pointer', transition: `color 0.2s ${EASE_OUT}, scale 160ms ${EASE_OUT}`,
-          }}
-        >
-          {f.label}
-        </button>
-      ))}
-    </div>
-  )
-}
-

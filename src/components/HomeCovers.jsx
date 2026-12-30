@@ -4,6 +4,8 @@ import YhloCover from './YhloCover'
 import ScreenLoop from './bosch/ScreenLoop'
 import fsLoop from '../assets/images/flowerstar/thumb-loop.mp4'
 import fsPoster from '../assets/images/flowerstar/thumb-poster.jpg'
+import thothFilm from '../assets/images/thoth/film.mp4'
+import thothPoster from '../assets/images/thoth/poster.jpg'
 import cdPhoto from '../assets/images/thumb-colordiary.webp'
 import cdPlinth from '../assets/images/colordiary-plinth.webp'
 import fsMonitor from '../assets/images/flowerstar/monitor-dunes.webp'
@@ -313,6 +315,8 @@ function CoverMedia({ id, hovered, live }) {
   if (id === 'cisco') return <CiscoCover />
   if (id === 'bosch') return <BoschCover hovered={hovered} live={live} />
   if (id === 'bytedance') return <ByteDanceCover hovered={hovered} live={live} />
+  // rests on the film's closing T-Mobile logo
+  if (id === 't-mobile') return <CoverVideo live={live} src={thothFilm} poster={thothPoster} style={media} />
   if (id === 'yhlo') return <YhloCover hovered={hovered} live={live} />
   if (id === 'color-diary') return <ColorDiaryCover hovered={hovered} live={live} />
   if (id === 'flower-star') return <FlowerStarCover hovered={hovered} live={live} />

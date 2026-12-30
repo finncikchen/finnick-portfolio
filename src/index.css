@@ -137,6 +137,6 @@ a {
 
 /* Comfortable touch targets without changing how anything looks */
 @media (pointer: coarse) {
-  .site-nav a, .home-filters button { position: relative; }
-  .site-nav a::after, .home-filters button::after { content: ''; position: absolute; inset: -12px -6px; }
+  .site-nav a { position: relative; }
+  .site-nav a::after { content: ''; position: absolute; inset: -12px -6px; }
 }
