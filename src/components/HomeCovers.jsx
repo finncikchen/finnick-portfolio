@@ -9,7 +9,7 @@ import cdPlinth from '../assets/images/colordiary-plinth.webp'
 import fsMonitor from '../assets/images/flowerstar/monitor-dunes.webp'
 import boschDesk from '../assets/images/bosch-desk.webp'
 
-const InsightCover = lazy(() => import('./cisco/InsightCover'))
+const AgentCover = lazy(() => import('./cisco/AgentCover'))
 
 const SPRING = 'cubic-bezier(0.32,0.72,0,1)'
 // How much of a cover must be in view before it starts moving
@@ -19,8 +19,8 @@ const media = { ...fill, width: '100%', height: '100%', objectFit: 'cover' }
 
 function CiscoCover() {
   return (
-    <div style={{ ...fill, overflow: 'hidden', background: '#1c2a44 url(/cisco-ui/cover-bg.webp) center / cover no-repeat' }}>
-      <Suspense fallback={null}><InsightCover /></Suspense>
+    <div style={{ ...fill, overflow: 'hidden', background: '#04050a' }}>
+      <Suspense fallback={null}><AgentCover /></Suspense>
     </div>
   )
 }
