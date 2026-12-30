@@ -48,6 +48,17 @@ a {
 .site-nav { gap: 36px; padding-right: 190px; }
 .site-nav--minimal { padding-right: 0; }
 .contact-button { padding: 4px 14px 4px 4px; }
+/* Work and About: plain links beside the contact pill, and where there is room a quiet switch in the middle of the page */
+.site-tabs { display: flex; align-items: center; gap: inherit; }
+.site-tabs a { color: rgba(255,255,255,0.72); text-decoration: none; transition: color 0.2s, background-color 0.2s; }
+.site-tabs a[aria-current] { color: #fff; }
+.site-tabs a:focus-visible { outline: 2px solid rgba(180,210,255,0.9); outline-offset: 2px; }
+@media (hover: hover) { .site-tabs a:hover { color: #fff; } }
+@media (min-width: 800px) {
+  .site-tabs { position: absolute; top: 22px; left: 50%; transform: translateX(-50%); height: 40px; box-sizing: border-box; padding: 4px; gap: 2px; border-radius: 999px; background: rgba(170,180,255,0.07); box-shadow: inset 0 0 0 1px rgba(214,220,255,0.12); }
+  .site-tabs a { display: flex; align-items: center; height: 100%; padding: 0 18px; border-radius: 999px; font-size: 14px; font-weight: 500; letter-spacing: 0.02em; }
+  .site-tabs a[aria-current] { background: rgba(190,200,255,0.18); }
+}
 /* Frosted glass shared by everything that floats: Contact me, its menu, All Work.
    One material in two tones that follow what is behind it; the light inside is the same periwinkle, lavender, mint and pink.
    The blur sits on ::before because a menu inside a blurred parent could not blur the page itself. */
@@ -106,10 +117,12 @@ a {
 @media (max-width: 640px) and (orientation: portrait) {
   /* the room fills the space above the title instead of leaving a gap */
   .studio-scene { width: min(140vw, 62dvh) !important; top: 44px !important; }
+  section.home-hero { padding-bottom: 11dvh !important; }
 }
 
 @media (max-width: 640px) and (orientation: portrait) and (max-height: 600px) {
   .studio-scene { width: 50dvh !important; top: 52px !important; }
+  section.home-hero { padding-bottom: 28px !important; }
 }
 
 @media (max-width: 360px) {

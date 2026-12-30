@@ -8,5 +8,5 @@ const MARKS = { cisco, bytedance, bosch }
 
 export default function CompanyMark({ id }) {
   return <img className="home-title-logo" src={MARKS[id]} alt="" draggable="false"
-    style={{ display: 'inline-block', width: '0.98em', height: '0.98em', verticalAlign: '-0.15em', margin: '0 0.14em 0 0.02em' }} />
+    style={{ display: 'inline-block', width: '1.2em', height: '1.2em', verticalAlign: '-0.26em', margin: '0 0.2em 0 0.06em' }} />
 }

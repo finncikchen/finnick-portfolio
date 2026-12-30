@@ -136,6 +136,8 @@ export default function AgentLight({ face }) {
 
   useEffect(() => {
     const canvas = ref.current
+    // Held here: a last frame can land after React has let go of the ref
+    const box = plate.current.style
     const gl = canvas.getContext('webgl', { alpha: false, antialias: false })
     const at = gl && setup(gl)
     if (!at) { canvas.style.display = 'none'; return }
@@ -152,7 +154,6 @@ export default function AgentLight({ face }) {
       gl.viewport(0, 0, canvas.width, canvas.height)
     }
     const paint = () => {
-      const box = plate.current.style
       box.width = `${v.x * 2}px`; box.height = `${v.y * 2}px`; box.borderRadius = `${Math.min(v.r, v.y)}px`
       gl.uniform2f(at.uRes, canvas.width, canvas.height)
       gl.uniform2f(at.uHalf, v.x, v.y)
